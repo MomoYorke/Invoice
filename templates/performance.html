@@ -34,19 +34,80 @@
     <div class="hint">{{ _('al ritmo attuale (media giornaliera)') }}</div>
   </div>
   {% endif %}
-  <div class="card">
-    <div class="label">{{ _('Fattura media') }}</div>
-    <div class="value">{{ k.avg | chf(false) if k.avg else '—' }}</div>
-    <div class="hint">{{ _('{n} fatture nel {anno}').format(n=k.count, anno=year) }}</div>
-  </div>
-  {% if k.top_client %}
-  <div class="card">
-    <div class="label">{{ _('Miglior cliente {anno}').format(anno=year) }}</div>
-    <div class="value" style="font-size:18px">{{ k.top_client[0] }}</div>
-    <div class="hint">{{ k.top_client[1] | chf }}</div>
-  </div>
-  {% endif %}
 </div>
+
+{# I numeri chiave: gli ultimi 12 mesi da oggi, quindi solo sull'anno in corso.
+   Ogni riquadro dice accanto cosa vuol dire «buono»: sono indicazioni, non
+   regole (vedi notes/ricerca-metriche-personal-trainer). Dove non c'e' ancora
+   niente da dire si scrive un trattino, mai uno zero. #}
+{% if chiave %}
+<div class="panel">
+  <h2>{{ _('I numeri chiave') }}</h2>
+  <p class="sub" style="margin-top:-6px">{{ _('Gli ultimi 12 mesi, ad oggi. Sotto ogni numero, quando di solito è un buon segno.') }}</p>
+  <div class="cards">
+    <div class="card">
+      <div class="label">{{ _('Sedute a settimana') }}</div>
+      <div class="value no-blur">{{ chiave.sedute.media if chiave.sedute else '—' }}</div>
+      <div class="hint no-blur">
+        {%- if chiave.sedute %}{{ _('media delle ultime {n} settimane').format(n=chiave.sedute.settimane) }}
+          {%- if chiave.sedute.prima is not none %}<br>{{ _("l'anno scorso: {n}").format(n=chiave.sedute.prima) }}{% endif %}
+        {%- else %}{{ _('arriva con le prime sedute del calendario') }}{% endif -%}
+      </div>
+    </div>
+    <div class="card">
+      <div class="label">{{ _('Clienti attivi') }}</div>
+      <div class="value no-blur">{{ chiave.clienti.attivi }}</div>
+      <div class="hint no-blur" {% if chiave.clienti.persi_nomi %}title="{{ chiave.clienti.persi_nomi | join(', ') }}"{% endif %}>
+        {{ _('negli ultimi 90 giorni:') }}
+        <span class="up">+{{ chiave.clienti.nuovi }}</span> {{ _('nuovi') }},
+        <span class="{{ 'down' if chiave.clienti.persi > chiave.clienti.nuovi }}">−{{ chiave.clienti.persi }}</span> {{ _('persi') }}
+        <br>{{ _('buon segno: più nuovi che persi') }}
+      </div>
+    </div>
+    <div class="card">
+      <div class="label">{{ _('Rinnovo pacchetti') }}</div>
+      <div class="value no-blur">{{ (chiave.rinnovo.pct ~ '%') if chiave.rinnovo.pct is not none else '—' }}</div>
+      <div class="hint no-blur">
+        {%- if chiave.rinnovo.finiti %}{{ _('{r} su {f} pacchetti finiti').format(r=chiave.rinnovo.rinnovati, f=chiave.rinnovo.finiti) }}<br>{% endif -%}
+        {{ _('buon segno: 75% o più') }}
+      </div>
+    </div>
+    <div class="card">
+      <div class="label">{{ _('Ricavo per seduta') }}</div>
+      <div class="value">{{ chiave.ricavo.cents | chf(false) if chiave.ricavo else '—' }}</div>
+      <div class="hint">
+        {%- if chiave.ricavo and chiave.ricavo.listino_cents %}{{ _('a listino: {x}').format(x=chiave.ricavo.listino_cents | chf(false)) }}<br>{% endif -%}
+        {{ _('sotto il listino: sconti, omaggi e sedute in più') }}
+      </div>
+    </div>
+    <div class="card">
+      <div class="label">{{ _('Giorni per incassare') }}</div>
+      <div class="value no-blur">{{ chiave.incassi.giorni if chiave.incassi.giorni is not none else '—' }}</div>
+      <div class="hint">
+        {%- if chiave.incassi.in_ritardo %}<a class="down" href="{{ url_for('fatture', stato='emessa') }}">{{ _('una in ritardo: {x}').format(x=chiave.incassi.in_ritardo_cents | chf(false)) if chiave.incassi.in_ritardo == 1 else _('{n} in ritardo: {x}').format(n=chiave.incassi.in_ritardo, x=chiave.incassi.in_ritardo_cents | chf(false)) }}</a><br>{% endif -%}
+        {{ _('buon segno: entro 30 giorni') }}
+      </div>
+    </div>
+    <div class="card">
+      <div class="label">{{ _('Sedute pagate da fare') }}</div>
+      <div class="value no-blur">{{ chiave.da_fare.sedute }}</div>
+      <div class="hint">
+        {%- if chiave.da_fare.cents %}{{ _('{x} già incassati per lavoro da fare').format(x=chiave.da_fare.cents | chf(false)) }}<br>{% endif -%}
+        {%- if chiave.da_fare.scadute %}<span class="down">{{ _('{n} sedute scadute ({x})').format(n=chiave.da_fare.scadute, x=chiave.da_fare.scadute_cents | chf(false)) }}</span>
+        {%- else %}{{ _('nessuna seduta scaduta') }}{% endif -%}
+      </div>
+    </div>
+    <div class="card">
+      <div class="label">{{ _('Primi 3 clienti') }}</div>
+      <div class="value no-blur">{{ (chiave.concentrazione.pct ~ '%') if chiave.concentrazione else '—' }}</div>
+      <div class="hint">
+        {%- if chiave.concentrazione %}{{ _('del fatturato: {nomi}').format(nomi=chiave.concentrazione.nomi | join(', ')) }}<br>{% endif -%}
+        {{ _('più sicuro sotto il 50%') }}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
 
 <div class="panel">
   <h2>{{ _('Andamento mensile {anno}').format(anno=year) }} <span class="muted" style="font-weight:400;font-size:13px">vs {{ year - 1 }}</span></h2>
@@ -232,14 +293,4 @@
   </div>
 </div>
 
-<div class="panel">
-  <h2>{{ _('Stato fatture {anno}').format(anno=year) }}</h2>
-  <table>
-    <tr><td><a href="{{ url_for('fatture', anno=year) }}">{{ _('Emesse') }}</a></td><td class="num">{{ stato.totali }}</td></tr>
-    <tr><td><a href="{{ url_for('fatture', anno=year, stato='pagata') }}">{{ _('Pagate') }}</a></td><td class="num">{{ stato.pagate }}</td></tr>
-    <tr><td><a href="{{ url_for('fatture', anno=year, stato='emessa') }}">{{ _('Da incassare') }}</a></td><td class="num">{{ stato.da_incassare }}</td></tr>
-    <tr><td><a href="{{ url_for('fatture', anno=year, invio='inviate') }}">{{ _('Spedite per email') }}</a></td><td class="num">{{ stato.inviate }}</td></tr>
-    <tr><td><a href="{{ url_for('fatture', anno=year, invio='da-mandare') }}">{{ _("Fatte con l'app, non ancora spedite") }}</a></td><td class="num">{{ stato.da_mandare }}</td></tr>
-  </table>
-</div>
 {% endblock %}
