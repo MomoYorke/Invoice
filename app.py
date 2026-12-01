@@ -34,6 +34,7 @@ from core import qrbill
 from core import recurring as ric
 from core import sessions as sess
 from core import lavoro
+from core import kpi
 from core import mensili
 from core import conferme
 from core import report_mese
@@ -336,13 +337,17 @@ def performance():
     max_client = max([c[1] for c in clients] + [1])
     max_service = max([s[1] for s in services] + [1])
     righe_da_decidere = righe_servizio.quante(con)
-    con.close()
 
     # Quanto si e' LAVORATO, che non e' quanto si e' fatturato: un pacchetto si
     # fattura in un giorno e si consuma in tre mesi. Il registro puo' non
     # esserci ancora — chi non lavora a pacchetti non ne ha uno — e in quel
     # caso il pannello non compare, senza che nessuno se ne accorga.
     reg = sess.carica() if os.path.exists(sess.REGISTRY) else None
+
+    # I numeri chiave guardano gli ultimi 12 mesi da oggi, non l'anno scelto:
+    # sfogliando un anno vecchio non avrebbero senso, e non compaiono.
+    chiave = kpi.tutti(con, reg, listino) if year == datetime.date.today().year else None
+    con.close()
     lav = lav_prec = lav_tot = None
     lav_primo_anno = max_sedute = max_lav = 0
     if reg:
@@ -362,7 +367,8 @@ def performance():
                            lav=lav, lav_prec=lav_prec, lav_tot=lav_tot,
                            lav_primo_anno=lav_primo_anno,
                            max_sedute=max_sedute, max_lav=max_lav,
-                           righe_da_decidere=righe_da_decidere)
+                           righe_da_decidere=righe_da_decidere, chiave=chiave,
+                           giorni_pazienza=overview.GIORNI_PAZIENZA)
 
 
 @app.route('/benvenuto')
