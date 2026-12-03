@@ -37,11 +37,11 @@ def _cliente(con, nome):
 
 
 def _fattura(con, cliente_id, nome, data, totale, paid_at=None, status='emessa',
-             cancellata=False, righe=()):
+             cancellata=False, righe=(), numero=None):
     cur = con.execute(
-        'INSERT INTO invoices(client_id, client_name, date, year, total_cents, status, '
-        'paid_at, deleted_at) VALUES(?,?,?,?,?,?,?,?)',
-        (cliente_id, nome, data, int(data[:4]), totale, status, paid_at,
+        'INSERT INTO invoices(number, client_id, client_name, date, year, total_cents, status, '
+        'paid_at, deleted_at) VALUES(?,?,?,?,?,?,?,?,?)',
+        (numero, cliente_id, nome, data, int(data[:4]), totale, status, paid_at,
          '2026-11-30' if cancellata else None))
     inv = cur.lastrowid
     for pos, (descrizione, cents, servizio_id) in enumerate(righe):
@@ -181,24 +181,89 @@ def _ricavo_seduta(r, _check, _senza_scoppiare):
     con.execute("INSERT INTO servizi(id, nome, prezzo_cents, sedute) VALUES(2, 'Programma', 5000, 0)")
     g = _cliente(con, 'Giulia Ferrari')
     # 1'500 di pacchetto, 100 di sconto, 50 di programma (senza sedute)
-    _fattura(con, g, 'Giulia Ferrari', '2026-09-01', 145000, righe=[
+    _fattura(con, g, 'Giulia Ferrari', '2026-09-01', 145000, numero=11, righe=[
         ('Pacchetto 10', 150000, 1), ('Sconto fedeltà', -10000, None), ('Programma', 5000, 2)])
-    # prima che il registro esistesse: non c'entra
-    _fattura(con, g, 'Giulia Ferrari', '2026-08-01', 150000, righe=[('Pacchetto 10', 150000, 1)])
     # nel Cestino: non c'entra
-    _fattura(con, g, 'Giulia Ferrari', '2026-10-01', 150000, cancellata=True,
+    _fattura(con, g, 'Giulia Ferrari', '2026-10-01', 150000, cancellata=True, numero=12,
              righe=[('Pacchetto 10', 150000, 1)])
-    sess = [_s('2026-08-25')] + [_s('2026-09-%02d' % d) for d in range(2, 9)]
+    sess = [_s('2026-08-25')] + [_s('2026-09-%02d' % d) for d in range(2, 10)]
     sess += [_s('2026-10-01', cancellata=True),   # il credito se n'e' andato: conta
-             _s('2026-10-02', in_piu=True),        # lavorata e non pagata: conta, e abbassa
              _s('2026-10-03', non_fatta=True)]     # non fatta: non conta
     reg = _reg([_pacchetto('GIU-01', 'Giulia Ferrari', 'giulia', 10, '2026-08-25', sess,
+                           fattura_numero=11, fatturato='si - #11',
                            prezzo_seduta_cents=15000)])
     v = _senza_scoppiare(kpi.ricavo_seduta, con, reg, [], OGGI)
     _check(r, cat, '1\'400 di pacchetto (sconto tolto, programma escluso) / 10 sedute = 140.-',
            v and v['cents'], 14000)
     _check(r, cat, 'accanto, il listino: 150.- a seduta', v and v['listino_cents'], 15000)
     _check(r, cat, 'si conta dal giorno in cui parte il registro', v and v['dal'], '2026-08-25')
+    con.close()
+
+    # Ogni seduta vale quanto e' stata pagata nella SUA fattura, ovunque cada
+    # la data della fattura. Prima si sommavano le fatture degli ultimi 12 mesi
+    # e si dividevano per le sedute degli ultimi 12 mesi: un pacchetto pagato
+    # 13 mesi fa e fatto adesso portava sedute senza soldi, e il numero
+    # crollava sotto il listino senza nessuno sconto.
+    con = _db()
+    con.execute("INSERT INTO servizi(id, nome, prezzo_cents, sedute) VALUES(1, 'Pacchetto 10', 160000, 10)")
+    con.execute("INSERT INTO servizi(id, nome, prezzo_cents, sedute, ogni_mese) "
+                "VALUES(3, 'Running Coaching', 11000, 0, 1)")
+    m = _cliente(con, 'Marco Neri')
+    # pagato il 20 novembre 2025, piu' di un anno fa: le sedute sono quest'anno
+    _fattura(con, m, 'Marco Neri', '2025-11-20', 160000, numero=1,
+             righe=[('Pacchetto 10', 160000, 1)])
+    # pagato a ottobre, sedute ancora da fare: questi soldi non sono ancora sedute
+    _fattura(con, m, 'Marco Neri', '2026-10-15', 160000, numero=2,
+             righe=[('Pacchetto 10', 160000, 1)])
+    # l'abbonamento coaching ogni mese, senza sedute: non conta mai, ne' da solo
+    # ne' nella stessa fattura di un pacchetto
+    for mese in range(1, 12):
+        _fattura(con, m, 'Marco Neri', '2026-%02d-01' % mese, 11000, numero=100 + mese,
+                 righe=[('Running Coaching', 11000, 3)])
+    _fattura(con, m, 'Marco Neri', '2026-12-01', 171000, numero=3,
+             righe=[('Pacchetto 10', 160000, 1), ('Running Coaching', 11000, 3)])
+    s1 = [_s('2025-11-25'), _s('2025-11-28')] + [_s('2026-01-%02d' % d) for d in range(5, 13)]
+    reg = _reg([
+        _pacchetto('MAR-01', 'Marco Neri', 'marco', 10, '2025-11-25', s1, fine='2026-01-12',
+                   fattura_numero=1, fatturato='si - #1', prezzo_seduta_cents=16000),
+        _pacchetto('MAR-02', 'Marco Neri', 'marco', 10, '2026-11-20', [_s('2026-11-20')],
+                   fattura_numero=2, fatturato='si - #2', prezzo_seduta_cents=16000),
+        # ancora da fatturare: non si sa quanto rendera', resta fuori
+        _pacchetto('MAR-03', 'Marco Neri', 'marco', 10, '2026-11-25', [_s('2026-11-25')],
+                   prezzo_seduta_cents=16000),
+    ])
+    v = _senza_scoppiare(kpi.ricavo_seduta, con, reg, [], OGGI)
+    _check(r, cat, 'pacchetto pagato prima dei 12 mesi: le sue sedute valgono 160.-, '
+           'il coaching non conta', v and v['cents'], 16000)
+    _check(r, cat, 'contano 8 + 1 sedute fatturate; quella da fatturare no',
+           v and v['sedute'], 9)
+    _check(r, cat, 'il listino sulle stesse sedute', v and v['listino_cents'], 16000)
+    con.close()
+
+    # Una riga di pacchetto che l'app non ha collegato a nessun servizio non
+    # vale zero: la seduta resta fuori, come una da fatturare, invece di
+    # tirare giu' la media. E le sedute in piu' dell'abbonamento valgono zero.
+    con = _db()
+    con.execute("INSERT INTO servizi(id, nome, prezzo_cents, sedute) VALUES(1, 'Pacchetto 10', 150000, 10)")
+    con.execute("INSERT INTO servizi(id, nome, prezzo_cents, sedute, ogni_mese) "
+                "VALUES(4, 'Abbonamento 4', 48000, 4, 1)")
+    s = _cliente(con, 'Anna Rossi')
+    _fattura(con, s, 'Anna Rossi', '2026-09-01', 150000, numero=21,
+             righe=[('Allenamenti personali', 150000, None)])
+    _fattura(con, s, 'Anna Rossi', '2026-10-01', 48000, numero=22,
+             righe=[('Abbonamento 4', 48000, 4)])
+    mese = {'id': 'SAR-M1', 'cliente': 'Anna Rossi', 'chiavi': ['sara'], 'servizio_id': 4,
+            'fattura_numero': 22, 'dal': '2026-10-01', 'al': '2026-10-31', 'sedute': 4,
+            'prezzo_seduta_cents': 12000,
+            'sessioni': [_s('2026-10-%02d' % d) for d in (2, 9, 16, 23)]
+            + [_s('2026-10-30', in_piu=True)]}
+    reg = _reg([_pacchetto('SAR-01', 'Anna Rossi', 'sara', 10, '2026-09-02',
+                           [_s('2026-09-%02d' % d) for d in range(2, 7)],
+                           fattura_numero=21, fatturato='si - #21', prezzo_seduta_cents=15000)],
+               [mese])
+    v = _senza_scoppiare(kpi.ricavo_seduta, con, reg, [], OGGI)
+    _check(r, cat, 'riga senza servizio: fuori; abbonamento 4 × 120.- + 1 in piu\' a 0 = 96.-',
+           v and (v['cents'], v['sedute']), (9600, 5))
     con.close()
 
 
