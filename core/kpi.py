@@ -192,51 +192,41 @@ def rinnovo(reg, oggi=None):
 SCONTI = re.compile(r'discount|sconto|riduzione|rabatt', re.I)
 
 
-def ricavo_seduta(con, reg, listino, oggi=None):
-    """Quanto si incassa davvero per una seduta, accanto al prezzo di listino.
+def _numero_fattura(gruppo):
+    """Il numero della fattura che ha pagato un pacchetto o un mese, o None.
 
-    Ricavo: le righe dei servizi con sedute, nelle fatture degli ultimi 12 mesi,
-    meno lo sconto della stessa fattura (che si scala dal servizio piu' grosso,
-    come nel fatturato per servizio). Sedute: quelle che hanno consumato un
-    credito nello stesso periodo, cancellate e sedute in piu' comprese. Proprio
-    per questo il numero puo' stare sotto il listino: le sedute regalate e
-    gli sconti si vedono qui, ed e' quello che deve far vedere.
-
-    Il periodo parte dal registro, se e' piu' giovane di un anno: prima non si
-    sa quante sedute ci fossero.
-    """
-    oggi = oggi or datetime.date.today()
-    inizio_reg = _prima_seduta(reg)
-    if not inizio_reg:
-        return None
-    dal = max(_iso(_un_anno_prima(oggi)), inizio_reg[:10])
-    al = _iso(oggi)
-
-    sedute = 0
-    listino_tot = listino_n = 0
-    gruppi = [(p, lavoro.valore_del_pacchetto(p, listino))
-              for p in (reg or {}).get('pacchetti') or []]
-    gruppi += [(m, m.get('prezzo_seduta_cents')) for m in (reg or {}).get('mensili') or []]
-    for g, unitario in gruppi:
-        for s in _fatte(g):
-            if dal <= s['data'][:10] <= al:
-                sedute += 1
-                if unitario and not s.get('in_piu'):
-                    listino_tot += unitario
-                    listino_n += 1
-    if not sedute:
+    I pacchetti vecchi hanno solo il testo «si - #12»."""
+    n = gruppo.get('fattura_numero')
+    if n in (None, ''):
+        trovato = re.match(r'\s*si\s*-\s*#\s*(\d+)', str(gruppo.get('fatturato') or ''), re.I)
+        n = trovato.group(1) if trovato else None
+    try:
+        return int(n) if n not in (None, '') else None
+    except (TypeError, ValueError):
         return None
 
-    per_fattura = {}
+
+def _ricavo_sedute_per_fattura(con, numeri):
+    """Per ogni numero di fattura (fuori dal Cestino), i soldi delle righe dei
+    servizi con sedute, meno lo sconto della stessa fattura (che si scala dal
+    servizio piu' grosso, come nel fatturato per servizio).
+
+    Le righe dei servizi senza sedute (un abbonamento coaching, un programma)
+    non c'entrano mai; nemmeno quelle che l'app non ha collegato a un servizio:
+    non si sa cosa siano, e indovinare qui vorrebbe dire inventare un prezzo."""
+    if not numeri:
+        return {}
+    righe_per_fattura = {}
+    segnaposti = ','.join('?' * len(numeri))
     for r in con.execute(
-            'SELECT i.invoice_id, i.description d, COALESCE(i.total_cents, 0) t, '
+            'SELECT f.number n, i.description d, COALESCE(i.total_cents, 0) t, '
             '       COALESCE(s.sedute, 0) sedute, i.servizio_id FROM items i '
             'JOIN invoices f ON f.id = i.invoice_id '
             'LEFT JOIN servizi s ON s.id = i.servizio_id '
-            'WHERE f.deleted_at IS NULL AND f.date >= ? AND f.date <= ?', (dal, al)):
-        per_fattura.setdefault(r['invoice_id'], []).append(r)
-    ricavo = 0
-    for righe in per_fattura.values():
+            'WHERE f.deleted_at IS NULL AND f.number IN (%s)' % segnaposti, sorted(numeri)):
+        righe_per_fattura.setdefault(r['n'], []).append(r)
+    ricavi = {}
+    for numero, righe in righe_per_fattura.items():
         voci, sconto = {}, 0
         for r in righe:
             if SCONTI.search(r['d'] or ''):
@@ -247,10 +237,84 @@ def ricavo_seduta(con, reg, listino, oggi=None):
         if sconto and voci:
             principale = max(voci.items(), key=lambda kv: kv[1])[0]
             voci[principale] -= sconto
-        ricavo += sum(v for (sid, con_sedute), v in voci.items() if con_sedute)
-    if not ricavo:
+        ricavo = sum(v for (sid, con_sedute), v in voci.items() if con_sedute)
+        if ricavo > 0:
+            ricavi[numero] = ricavo
+    return ricavi
+
+
+def ricavo_seduta(con, reg, listino, oggi=None):
+    """Quanto si incassa davvero per una seduta, accanto al prezzo di listino.
+
+    Le sedute sono quelle che hanno consumato un credito negli ultimi 12 mesi,
+    cancellate comprese. Ognuna vale quanto e' stata pagata nella SUA fattura:
+    i soldi dei servizi con sedute di quella fattura (sconto tolto) diviso le
+    sedute che quella fattura ha comprato. Le sedute in piu' di un abbonamento
+    valgono zero. Per questo il numero puo' stare sotto il listino: le sedute
+    regalate e gli sconti si vedono qui, ed e' quello che deve far vedere.
+
+    Non si sommano piu' le fatture di un periodo per dividerle per le sedute
+    dello stesso periodo: un pacchetto pagato tredici mesi fa e fatto adesso
+    portava sedute senza soldi, uno pagato ieri e ancora da fare soldi senza
+    sedute, e il numero andava su e giu' senza nessuno sconto.
+
+    Restano fuori, da tutte e due le parti, le sedute di pacchetti non ancora
+    fatturati, pagati senza fattura, con la fattura nel Cestino, o con una
+    fattura in cui nessuna riga e' collegata a un servizio con sedute.
+
+    Il periodo parte dal registro, se e' piu' giovane di un anno.
+    """
+    oggi = oggi or datetime.date.today()
+    inizio_reg = _prima_seduta(reg)
+    if not inizio_reg:
         return None
-    return {'cents': ricavo // sedute, 'sedute': sedute, 'dal': dal,
+    dal = max(_iso(_un_anno_prima(oggi)), inizio_reg[:10])
+    al = _iso(oggi)
+
+    gruppi = [(p, lavoro.valore_del_pacchetto(p, listino), p.get('crediti'))
+              for p in (reg or {}).get('pacchetti') or []]
+    gruppi += [(m, m.get('prezzo_seduta_cents'), m.get('sedute'))
+               for m in (reg or {}).get('mensili') or []]
+    nel_periodo = []
+    for g, unitario, comprate in gruppi:
+        fatte = [s for s in _fatte(g) if dal <= s['data'][:10] <= al]
+        if fatte:
+            nel_periodo.append((g, unitario, comprate, fatte))
+
+    # quante sedute ha comprato ogni fattura: una fattura puo' pagarne piu' d'uno
+    comprate_per_fattura = {}
+    for g, unitario, comprate, fatte in nel_periodo:
+        numero = _numero_fattura(g)
+        if numero is not None:
+            comprate_per_fattura[numero] = 0
+    for g, unitario, comprate in gruppi:
+        numero = _numero_fattura(g)
+        if numero in comprate_per_fattura:
+            try:
+                comprate_per_fattura[numero] += max(0, int(comprate or 0))
+            except (TypeError, ValueError):
+                pass
+    ricavi = _ricavo_sedute_per_fattura(con, set(comprate_per_fattura))
+
+    sedute = ricavo = 0
+    listino_tot = listino_n = 0
+    for g, unitario, comprate, fatte in nel_periodo:
+        numero = _numero_fattura(g)
+        if numero not in ricavi or not comprate_per_fattura.get(numero):
+            continue
+        a_seduta = Decimal(ricavi[numero]) / comprate_per_fattura[numero]
+        for s in fatte:
+            sedute += 1
+            if s.get('in_piu'):
+                continue              # lavorata e non pagata: conta, e abbassa
+            ricavo += a_seduta
+            if unitario:
+                listino_tot += unitario
+                listino_n += 1
+    if not sedute or not ricavo:
+        return None
+    return {'cents': int((ricavo / sedute).quantize(Decimal('1'), ROUND_HALF_UP)),
+            'sedute': sedute, 'dal': dal,
             'listino_cents': listino_tot // listino_n if listino_n else None}
 
 
