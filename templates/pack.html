@@ -12,8 +12,10 @@
 {% if p.nota %}<div class="issue">{{ icona('nota', 'ic-mini') }} {{ p.nota }}</div>{% endif %}
 
 <div class="panel" style="max-width:720px">
-  <table>
-    <tr><th>#</th><th>{{ _('Data') }}</th><th>{{ _('Titolo sul calendario') }}</th><th>{{ _('Note') }}</th></tr>
+  <table class="ordinabile">
+    <thead>
+    <tr><th data-tipo="numero">#</th><th data-tipo="data">{{ _('Data') }}</th><th data-tipo="testo">{{ _('Titolo sul calendario') }}</th><th data-tipo="testo">{{ _('Note') }}</th></tr>
+    </thead>
     {% for s in p.sessioni %}
     <tr>
       <td>{{ s.n }}</td>

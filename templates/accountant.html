@@ -10,14 +10,16 @@
   {%- else %}{{ _("Tutto quello che serve alla tua commercialista, pronto in un click: Excel col registro fatture, riepilogo PDF e copia di tutte le fatture dell'anno, in un unico zip.") }}{% endif %}</p>
 
 <div class="panel" style="max-width:680px">
-  <table>
-    <tr><th>{{ _('Anno') }}</th><th class="num">{{ _('Fatturato') }}</th><th class="num">{{ _('Incassato') }}</th>
-        <th>{{ _('Fonte') }}</th><th></th></tr>
+  <table class="ordinabile">
+    <thead>
+    <tr><th data-tipo="numero">{{ _('Anno') }}</th><th class="num" data-tipo="numero">{{ _('Fatturato') }}</th><th class="num" data-tipo="numero">{{ _('Incassato') }}</th>
+        <th data-tipo="testo">{{ _('Fonte') }}</th><th></th></tr>
+    </thead>
     {% for y, v in yearly.items() | reverse %}
     <tr>
       <td><strong>{{ y }}</strong></td>
-      <td class="num">{{ v.invoiced | chf(false) }}</td>
-      <td class="num">{{ v.paid | chf(false) }}</td>
+      <td class="num" data-o="{{ v.invoiced }}">{{ v.invoiced | chf(false) }}</td>
+      <td class="num" data-o="{{ v.paid }}">{{ v.paid | chf(false) }}</td>
       <td class="muted">{{ _('Excel storico') if v.legacy else _('fatture') }}</td>
       <td class="right">
         <form method="post" action="{{ url_for('commercialista_genera') }}">

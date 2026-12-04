@@ -24,17 +24,19 @@
 </form>
 
 <div class="panel">
-<table>
-  <tr><th>{{ _('Nr.') }}</th><th>{{ _('Cliente') }}</th><th>{{ _('Data') }}</th>
-      <th class="num">{{ _('Importo') }}</th><th>{{ _('Stato') }}</th><th>{{ _('Inviata') }}</th>
+<table class="ordinabile">
+  <thead>
+  <tr><th data-tipo="numero">{{ _('Nr.') }}</th><th data-tipo="testo">{{ _('Cliente') }}</th><th data-tipo="data">{{ _('Data') }}</th>
+      <th class="num" data-tipo="numero">{{ _('Importo') }}</th><th data-tipo="testo">{{ _('Stato') }}</th><th data-tipo="data">{{ _('Inviata') }}</th>
       <th></th></tr>
+  </thead>
   {% for r in rows %}
   <tr>
-    <td><a href="{{ url_for('fattura', inv_id=r.id) }}"><strong>#{{ r.number or '—' }}</strong></a></td>
+    <td data-o="{{ r.number or '' }}"><a href="{{ url_for('fattura', inv_id=r.id) }}"><strong>#{{ r.number or '—' }}</strong></a></td>
     <td>{{ r.client_name }}</td>
     <td class="muted">{{ r.date | dateit }}</td>
-    <td class="num">{{ r.total_cents | chf(false) if r.total_cents is not none else '—' }}</td>
-    <td>
+    <td class="num" data-o="{{ r.total_cents if r.total_cents is not none else '' }}">{{ r.total_cents | chf(false) if r.total_cents is not none else '—' }}</td>
+    <td data-o="{{ _(r.status) }}">
       <form method="post" action="{{ url_for('toggle_stato', inv_id=r.id) }}" style="display:inline">
         <button class="badge {{ r.status }}" style="border:none;cursor:pointer"
                 title="{{ _('Clicca per cambiare stato') }}">{{ _(r.status) }}</button>
@@ -48,7 +50,7 @@
        un dato che non si guarda mai, largo piu' dell'importo. Resta la data,
        e l'ora si legge passandoci sopra. Al posto del trattino, per le
        fatture nate qui dentro, la cosa che invece c'e' da fare. #}
-    <td class="muted" style="font-size:12px;white-space:nowrap">
+    <td class="muted" style="font-size:12px;white-space:nowrap" data-o="{{ r.sent_at or '' }}">
       {% if r.sent_at %}<span title="{{ r.sent_at[:10] | dateit }}{% if r.sent_at|length > 10 %} · {{ r.sent_at[11:16] }}{% endif %}">{{ r.sent_at[:10] | dateit }}</span>
       {%- elif r.invio_saltato %}<span title="{{ _('Segnata come da non spedire il {data}.').format(data=r.invio_saltato[:10] | dateit) }}">{{ _('non va spedita') }}</span>
       {%- elif r.source == 'app' %}<a class="da-spedire" href="{{ url_for('fattura_email', inv_id=r.id) }}">{{ _('da spedire') }}</a>

@@ -45,16 +45,19 @@
 {% if regole %}
 <div class="panel mt">
   <h2 style="margin-top:0">{{ _('Gli abbonamenti che hai') }}</h2>
-  <table>
-    <tr><th>{{ _('Cliente') }}</th><th>{{ _('Riga della fattura') }}</th>
-        <th class="num">{{ _('Importo') }}</th><th>{{ _('Quando') }}</th><th></th></tr>
+  <table class="ordinabile">
+    <thead>
+    <tr><th data-tipo="testo">{{ _('Cliente') }}</th><th data-tipo="testo">{{ _('Riga della fattura') }}</th>
+        <th class="num" data-tipo="numero">{{ _('Importo') }}</th><th data-tipo="numero">{{ _('Quando') }}</th><th></th></tr>
+    </thead>
     {% for r in regole %}
     <tr {% if not r.attiva %}style="opacity:.5"{% endif %}>
-      <td><strong>{{ r.cliente }}</strong>
+      <td data-o="{{ r.cliente }}"><strong>{{ r.cliente }}</strong>
         {% if not r.attiva %}<div class="muted" style="font-size:12px">{{ _('sospeso') }}</div>{% endif %}</td>
       <td class="muted" style="font-size:13px">{{ anteprima[r.id][0] }}</td>
-      <td class="num">{{ anteprima[r.id][1] | chf(false) if anteprima[r.id][1] is not none else '—' }}</td>
-      <td class="muted" style="font-size:13px">
+      <td class="num" data-o="{{ anteprima[r.id][1] if anteprima[r.id][1] is not none else '' }}">{{ anteprima[r.id][1] | chf(false) if anteprima[r.id][1] is not none else '—' }}</td>
+      {# «Quando» si ordina per giorno del mese #}
+      <td class="muted" style="font-size:13px" data-o="{{ r.giorno }}">
         {{ _('il {g} di ogni mese').format(g=r.giorno) }}
         <div style="font-size:11.5px">{{ _('dal {mese}').format(mese=mesi[r.dal[5:7] | int - 1] ~ ' ' ~ r.dal[:4]) if r.dal else '' }}</div>
         {% set pg = pagamenti.get(r.id) %}

@@ -6,8 +6,10 @@
 
 <div class="panel" style="max-width:820px">
   <form method="post">
-    <table>
-      <tr><th>{{ _('Testo della riga') }}</th><th class="num">{{ _('Righe') }}</th><th>{{ _('Servizio') }}</th></tr>
+    <table class="ordinabile">
+      <thead>
+      <tr><th data-tipo="testo">{{ _('Testo della riga') }}</th><th class="num" data-tipo="numero">{{ _('Righe') }}</th><th>{{ _('Servizio') }}</th></tr>
+      </thead>
       {% for el in elementi %}
       <tr>
         <td>{{ el.testo }}</td>
