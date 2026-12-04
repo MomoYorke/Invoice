@@ -47,20 +47,23 @@
 {% endif %}
 
 <div class="panel">
-<table>
-  <tr><th>{{ _('Giorno') }}</th><th>{{ _('Ora') }}</th><th>{{ _('Cliente') }}</th><th>{{ _('Sul calendario') }}</th>
-      <th>{{ _('Pacchetto') }}</th><th>{{ _('Credito') }}</th><th>{{ _('Fattura') }}</th></tr>
+<table class="ordinabile">
+  <thead>
+  <tr><th data-tipo="data">{{ _('Giorno') }}</th><th data-tipo="testo">{{ _('Ora') }}</th><th data-tipo="testo">{{ _('Cliente') }}</th><th data-tipo="testo">{{ _('Sul calendario') }}</th>
+      <th data-tipo="testo">{{ _('Pacchetto') }}</th><th data-tipo="numero">{{ _('Credito') }}</th><th data-tipo="numero">{{ _('Fattura') }}</th></tr>
+  </thead>
   {% for s in righe %}
   <tr {{ 'style=opacity:.55' if s.cancellata or s.non_fatta }}>
-    <td><strong>{{ s.data | dateit }}</strong>
+    {# stesso giorno: conta anche l'ora #}
+    <td data-o="{{ s.data }} {{ s.ora or '' }}"><strong>{{ s.data | dateit }}</strong>
         <span class="muted" style="font-size:11px">{{ _(s.data | giorno_settimana) }}</span></td>
     <td class="muted">{{ s.ora or '—' }}</td>
-    <td>{{ s.cliente }}{% if s.cancellata %} <span class="badge">{{ _('annullata') }}</span>{% endif %}
+    <td data-o="{{ s.cliente }}">{{ s.cliente }}{% if s.cancellata %} <span class="badge">{{ _('annullata') }}</span>{% endif %}
         {%- if s.non_fatta %} <span class="badge">{{ _('non fatta') }}</span>{% endif %}</td>
     <td class="muted">{{ s.titolo }}</td>
     <td><a href="{{ url_for('crediti_pacchetto', pid=s.pacchetto) }}">{{ s.pacchetto }}</a></td>
     <td class="muted">{{ s.n }}/{{ s.crediti }}</td>
-    <td class="muted">{% if s.fattura %}#{{ s.fattura }}{% else %}—{% endif %}
+    <td class="muted" data-o="{{ s.fattura or '' }}">{% if s.fattura %}#{{ s.fattura }}{% else %}—{% endif %}
       {%- if not s.non_fatta and s.aperto and s.event_id %}
       <form method="post" action="{{ url_for('seduta_non_fatta') }}" style="display:inline">
         <input type="hidden" name="event_id" value="{{ s.event_id }}">
@@ -69,7 +72,7 @@
       {%- endif %}</td>
   </tr>
   {% if s.nota %}
-  <tr><td></td><td colspan="6" class="muted" style="font-size:12px;padding-top:0">↳ {{ s.nota }}</td></tr>
+  <tr class="segue"><td></td><td colspan="6" class="muted" style="font-size:12px;padding-top:0">↳ {{ s.nota }}</td></tr>
   {% endif %}
   {% else %}
   <tr><td colspan="7" class="muted" style="padding:18px 12px">

@@ -31,9 +31,9 @@
 <div class="panel">
   <h2 style="margin-top:0">{{ _('Tutti i clienti') }}</h2>
   {% if rep.righe %}
-  <table>
-    <thead><tr><th>{{ _('Cliente') }}</th><th>{{ _('Sedute nel mese') }}</th>
-      <th>{{ _('Crediti rimasti') }}</th><th>{{ _('Ultima seduta') }}</th></tr></thead>
+  <table class="ordinabile">
+    <thead><tr><th data-tipo="testo">{{ _('Cliente') }}</th><th data-tipo="numero">{{ _('Sedute nel mese') }}</th>
+      <th data-tipo="numero">{{ _('Crediti rimasti') }}</th><th data-tipo="data">{{ _('Ultima seduta') }}</th></tr></thead>
     <tbody>
     {% for x in rep.righe %}
       <tr><td>{{ x.cliente }}</td><td>{{ x.sedute_mese }}</td><td>{{ x.rimasti }}</td>

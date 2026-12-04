@@ -64,14 +64,17 @@
 </div>
 {% else %}
 <div class="panel">
-  <table>
-    <tr><th>{{ _('Cliente') }}</th><th>{{ _('Pacchetto') }}</th><th class="num">{{ _('Usati') }}</th>
-        <th class="num">{{ _('Rimasti') }}</th><th>{{ _('Dal') }}</th><th>{{ _('Ultima sessione') }}</th>
-        <th>{{ _('Stato') }}</th><th></th></tr>
+  <table class="ordinabile">
+    <thead>
+    <tr><th data-tipo="testo">{{ _('Cliente') }}</th><th data-tipo="testo">{{ _('Pacchetto') }}</th>
+        <th class="num" data-tipo="numero">{{ _('Usati') }}</th><th class="num" data-tipo="numero">{{ _('Rimasti') }}</th>
+        <th data-tipo="data">{{ _('Dal') }}</th><th data-tipo="data">{{ _('Ultima sessione') }}</th>
+        <th data-tipo="numero">{{ _('Stato') }}</th><th></th></tr>
+    </thead>
     {% for r in righe %}
     {% set pieno = r.terminati %}
     <tr>
-      <td><strong>{{ r.cliente }}</strong>
+      <td data-o="{{ r.cliente }}"><strong>{{ r.cliente }}</strong>
         {% if r.pacchetto and r.intestato_a != r.cliente %}<div class="muted" style="font-size:12px">{{ _('pacchetto {chi}').format(chi=r.intestato_a) }}</div>{% endif %}
         {% if r.fattura_a != r.cliente %}<div class="muted" style="font-size:12px">{{ _('fattura a {chi}').format(chi=r.fattura_a) }}</div>{% endif %}
         {% if r.mensile %}{% set m = r.mensile %}
@@ -85,14 +88,15 @@
         {% endif %}
       </td>
       {% if r.pacchetto %}
-      <td><a href="{{ url_for('crediti_pacchetto', pid=r.pacchetto) }}">{{ r.pacchetto }}</a>
+      <td data-o="{{ r.pacchetto }}"><a href="{{ url_for('crediti_pacchetto', pid=r.pacchetto) }}">{{ r.pacchetto }}</a>
         {% if r.scade %}<div class="muted" style="font-size:12px">{{ _('scade il {data}').format(data=r.scade | dateit) }}</div>
         {% elif r.scaduto %}<div class="muted" style="font-size:12px">{{ _('scaduto il {data}, {n} non usate').format(data=r.fine | dateit, n=r.non_usate) }}</div>{% endif %}</td>
-      <td class="num no-blur">{{ r.usati }}/{{ r.crediti }}</td>
+      <td class="num no-blur" data-o="{{ r.usati }}">{{ r.usati }}/{{ r.crediti }}</td>
       <td class="num no-blur"><strong>{{ r.rimasti }}</strong></td>
       <td class="muted">{{ r.inizio | dateit if r.inizio else '—' }}</td>
       <td class="muted">{{ r.ultima_sessione | dateit if r.ultima_sessione else '—' }}</td>
-      <td>
+      {# Stato: prima i terminati, poi in esaurimento, poi in corso #}
+      <td data-o="{{ 0 if r.terminati else (1 if r.in_esaurimento else 2) }}">
         <span class="badge {{ 'emessa' if r.in_esaurimento else 'pagata' }}"
               style="{{ 'background:#fee2e2;color:#b91c1c' if pieno }}">{{ _(r.stato) }}</span>
         {% if r.fattura_numero %}
@@ -134,7 +138,7 @@
       {% endif %}
     </tr>
     {% if r.pacchetto %}
-    <tr id="lk-{{ loop.index }}" style="display:none">
+    <tr id="lk-{{ loop.index }}" class="segue" style="display:none">
       <td colspan="8" style="background:#f8fafc">
         <form method="post" action="{{ url_for('crediti_collega') }}"
               style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">

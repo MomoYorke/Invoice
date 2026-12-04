@@ -14,20 +14,22 @@
 </div>
 
 <div class="panel">
-<table>
-  <tr><th>{{ _('Quando') }}</th><th>{{ _('A') }}</th><th>{{ _('Oggetto') }}</th><th>{{ _('Fattura') }}</th><th>{{ _('Allegati') }}</th><th>{{ _('Esito') }}</th><th></th></tr>
+<table class="ordinabile">
+  <thead>
+  <tr><th data-tipo="data">{{ _('Quando') }}</th><th data-tipo="testo">{{ _('A') }}</th><th data-tipo="testo">{{ _('Oggetto') }}</th><th data-tipo="numero">{{ _('Fattura') }}</th><th data-tipo="testo">{{ _('Allegati') }}</th><th data-tipo="testo">{{ _('Esito') }}</th><th></th></tr>
+  </thead>
   {% for e in righe %}
   <tr>
-    <td style="white-space:nowrap">
+    <td style="white-space:nowrap" data-o="{{ e.sent_at }}">
       <a href="{{ url_for('email_letta', log_id=e.id) }}">
         <strong>{{ e.sent_at[:10] | dateit }}</strong>
         <span class="muted">{{ e.sent_at[11:16] }}</span></a></td>
-    <td>{{ e.destinatario }}{% if e.prova %} <span class="badge">{{ _('prova') }}</span>{% endif %}</td>
+    <td data-o="{{ e.destinatario }}">{{ e.destinatario }}{% if e.prova %} <span class="badge">{{ _('prova') }}</span>{% endif %}</td>
     <td class="muted">{{ e.oggetto }}</td>
     <td>{% if e.invoice_id %}<a href="{{ url_for('fattura', inv_id=e.invoice_id) }}">
           {{ '#' ~ e.fatture if e.fatture else _('apri') }}</a>{% else %}—{% endif %}</td>
     <td class="muted" style="font-size:12px">{{ e.allegati or '—' }}</td>
-    <td>
+    <td data-o="{{ _('partita') if e.esito == 'ok' else _('non partita') }}">
       {% if e.esito == 'ok' %}<span class="badge pagata">{{ _('partita') }}</span>
       {% else %}<span class="badge">{{ _('non partita') }}</span>{% endif %}
       {% if e.cartella %}<span class="muted" style="font-size:11.5px"> · {{ _('copia in «{dove}»').format(dove=e.cartella) }}</span>{% endif %}
@@ -35,7 +37,7 @@
     <td class="right"><a href="{{ url_for('email_letta', log_id=e.id) }}">{{ _('leggi') }}</a></td>
   </tr>
   {% if e.motivo %}
-  <tr><td></td><td colspan="6" class="muted" style="font-size:12px;padding-top:0">↳ {{ _(e.motivo) }}</td></tr>
+  <tr class="segue"><td></td><td colspan="6" class="muted" style="font-size:12px;padding-top:0">↳ {{ _(e.motivo) }}</td></tr>
   {% endif %}
   {% else %}
   <tr><td colspan="7" class="muted">

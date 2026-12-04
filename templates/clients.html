@@ -5,22 +5,24 @@
 <p class="sub">{{ _("Il registro clienti dell'app. Le modifiche valgono per le prossime fatture.") }}</p>
 
 <div class="panel">
-  <table>
-    <tr><th>{{ _('Cliente') }}</th><th>{{ _('Email') }}</th><th>{{ _('Indirizzo') }}</th>
-        <th class="num">{{ _('Fatturato tot.') }}</th><th class="num">{{ _('Fatture') }}</th>
-        <th>{{ _('Ultima') }}</th><th></th></tr>
+  <table class="ordinabile">
+    <thead>
+    <tr><th data-tipo="testo">{{ _('Cliente') }}</th><th data-tipo="testo">{{ _('Email') }}</th><th data-tipo="testo">{{ _('Indirizzo') }}</th>
+        <th class="num" data-tipo="numero">{{ _('Fatturato tot.') }}</th><th class="num" data-tipo="numero">{{ _('Fatture') }}</th>
+        <th data-tipo="data">{{ _('Ultima') }}</th><th></th></tr>
+    </thead>
     {% for c in rows %}
     {% set s = stats_c.get(c.id) %}
     <tr {% if c.archived %}style="opacity:.5"{% endif %}>
-      <td><strong>{{ c.name }}</strong>{% if c.archived %} <span class="muted">{{ _('(archiviato)') }}</span>{% endif %}
+      <td data-o="{{ c.name }}"><strong>{{ c.name }}</strong>{% if c.archived %} <span class="muted">{{ _('(archiviato)') }}</span>{% endif %}
         {% if c.notes %}<div class="muted" style="font-size:12px">{{ icona('nota', 'ic-mini') }} {{ c.notes }}</div>{% endif %}</td>
-      <td class="muted no-blur" style="font-size:13px">{{ c.email or '—' }}
+      <td class="muted no-blur" style="font-size:13px" data-o="{{ c.email or '' }}">{{ c.email or '—' }}
         <div style="font-size:11px">{{ (c.lingua or 'en') | upper }}</div>
         {% if c.abbonamento %}<div style="font-size:11px">{{ _('ordine permanente') }}</div>{% endif %}
         {% if c.intestatario %}<div style="font-size:11px">{{ _('fattura a {chi}').format(chi=c.intestatario) }}</div>{% endif %}
         {% if c.sconto_tipo %}<div style="font-size:11px">{{ _('sconto {quanto}').format(quanto=(c.sconto_valore | sconto_valore(c.sconto_tipo, true))) }}</div>{% endif %}</td>
       <td class="muted" style="font-size:13px">{{ c.address1 }}{% if c.address2 %}, {{ c.address2.replace('\n', ', ') }}{% endif %}</td>
-      <td class="num">{{ s.t | chf(false) if s and s.t else '—' }}</td>
+      <td class="num" data-o="{{ s.t if s and s.t else '' }}">{{ s.t | chf(false) if s and s.t else '—' }}</td>
       <td class="num no-blur">{{ s.n if s else 0 }}</td>
       <td class="muted">{{ s.last | dateit if s and s.last else '—' }}</td>
       <td>

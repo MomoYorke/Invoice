@@ -247,3 +247,107 @@
     clientSel.disabled = newToggle.checked;
   });
 })();
+
+/* Tabelle ordinabili: tutte le liste dell'app (fatture, clienti, crediti...).
+   La tabella ha class="ordinabile"; ogni <th data-tipo="testo|numero|data">
+   diventa un pulsante (le colonne senza data-tipo, come quella dei pulsanti,
+   restano ferme). Primo click: crescente; secondo: decrescente.
+   Il valore di una cella e' il suo data-o se c'e' (es. la data in AAAA-MM-GG,
+   l'importo in centesimi), altrimenti il testo che si vede. Una riga con
+   class="segue" (la nota sotto una seduta, il modulo nascosto «Cambia
+   fattura») si sposta insieme a quella sopra. Un valore vuoto o «—» resta
+   sempre in fondo; a parita' resta l'ordine di partenza. La scelta si ricorda
+   su questo computer, pagina per pagina. */
+(function () {
+  const lingua = document.documentElement.lang || 'it';
+
+  function numero(v) {
+    // «1'800.00», «12 KB», «#102», «2/3»: conta il primo numero
+    const m = String(v).replace(/['’\s]/g, '').match(/-?\d+(?:[.,]\d+)?/);
+    return m ? parseFloat(m[0].replace(',', '.')) : NaN;
+  }
+  function data(v) {
+    // «17.11.2026», «17.11.2026 14:05» oppure gia' «2026-11-17»
+    const m = String(v).match(/(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+    if (!m) return String(v);
+    const due = function (x) { return ('0' + (x || '0')).slice(-2); };
+    return m[3] + '-' + due(m[2]) + '-' + due(m[1]) + ' ' + due(m[4]) + ':' + due(m[5]);
+  }
+  function confronta(a, b, tipo) {
+    if (tipo === 'numero') return numero(a) - numero(b);
+    if (tipo === 'data') { a = data(a); b = data(b); return a < b ? -1 : a > b ? 1 : 0; }
+    return a.localeCompare(b, lingua, { numeric: true, sensitivity: 'base' });
+  }
+  function valore(riga, col) {
+    const td = riga.cells[col];
+    if (!td) return '';
+    const v = (td.dataset.o !== undefined ? td.dataset.o : td.textContent).trim();
+    return v === '—' ? '' : v;
+  }
+
+  function ricorda(id, v) {
+    try { localStorage.setItem('ordine-' + id, JSON.stringify(v)); } catch (e) { /* niente */ }
+  }
+  function ricordato(id) {
+    try { return JSON.parse(localStorage.getItem('ordine-' + id) || 'null'); } catch (e) { return null; }
+  }
+
+  document.querySelectorAll('table.ordinabile').forEach(function (tabella, n) {
+    const corpo = tabella.tBodies[0];
+    if (!corpo) return;
+    // gruppi: una riga vera + le righe «segue» sotto di lei
+    const gruppi = [];
+    Array.from(corpo.rows).forEach(function (r) {
+      if (r.classList.contains('segue') && gruppi.length) gruppi[gruppi.length - 1].push(r);
+      else gruppi.push([r]);
+    });
+    if (gruppi.length < 2) return;                 // niente da ordinare
+    gruppi.forEach(function (g, i) { g.posto = i; });
+    const chiave = tabella.id || (location.pathname + '#' + n);
+    const intestazioni = Array.from(tabella.querySelectorAll('thead th[data-tipo]'));
+
+    function ordina(th, verso) {
+      const col = th.cellIndex, tipo = th.dataset.tipo;
+      gruppi.sort(function (x, y) {
+        const a = valore(x[0], col), b = valore(y[0], col);
+        if (!a || !b) {
+          if (a !== b) return a ? -1 : 1;           // i vuoti in fondo
+        } else {
+          const c = confronta(a, b, tipo) * (verso === 'giu' ? -1 : 1);
+          if (c) return c;
+        }
+        return x.posto - y.posto;
+      });
+      gruppi.forEach(function (g) { g.forEach(function (r) { corpo.appendChild(r); }); });
+      intestazioni.forEach(function (h) {
+        const su = h === th ? (verso === 'giu' ? 'descending' : 'ascending') : 'none';
+        h.setAttribute('aria-sort', su);
+        h.querySelector('.freccia').textContent =
+          su === 'ascending' ? ' ▲' : su === 'descending' ? ' ▼' : '';
+      });
+      ricorda(chiave, { col: col, verso: verso });
+    }
+
+    intestazioni.forEach(function (th) {
+      const bottone = document.createElement('button');
+      bottone.type = 'button';
+      bottone.className = 'ordina';
+      bottone.title = document.body.dataset.ordinaTitolo || '';
+      while (th.firstChild) bottone.appendChild(th.firstChild);
+      const freccia = document.createElement('span');
+      freccia.className = 'freccia';
+      freccia.setAttribute('aria-hidden', 'true');
+      bottone.appendChild(freccia);
+      th.appendChild(bottone);
+      bottone.addEventListener('click', function () {
+        ordina(th, th.getAttribute('aria-sort') === 'ascending' ? 'giu' : 'su');
+      });
+    });
+
+    const prima = ricordato(chiave);
+    if (prima) {
+      const th = intestazioni.find(function (h) { return h.cellIndex === prima.col; });
+      if (th) ordina(th, prima.verso);
+    }
+  });
+})();

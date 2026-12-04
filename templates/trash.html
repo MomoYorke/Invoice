@@ -7,17 +7,19 @@
 <div class="panel">
   <h2>{{ _('Fatture nel Cestino') }}</h2>
   {% if rows %}
-  <table>
-    <tr><th>{{ _('Nr.') }}</th><th>{{ _('Cliente') }}</th><th>{{ _('Data') }}</th><th class="num">{{ _('Importo') }}</th><th>{{ _('Eliminata il') }}</th><th></th></tr>
+  <table class="ordinabile">
+    <thead>
+    <tr><th data-tipo="numero">{{ _('Nr.') }}</th><th data-tipo="testo">{{ _('Cliente') }}</th><th data-tipo="data">{{ _('Data') }}</th><th class="num" data-tipo="numero">{{ _('Importo') }}</th><th data-tipo="data">{{ _('Eliminata il') }}</th><th></th></tr>
+    </thead>
     {% for r in rows %}
     <tr>
-      <td><strong>#{{ r.number or '—' }}</strong></td>
-      <td>{{ r.client_name }}
+      <td data-o="{{ r.number or '' }}"><strong>#{{ r.number or '—' }}</strong></td>
+      <td data-o="{{ r.client_name }}">{{ r.client_name }}
         {% if r.deleted_reason %}<div class="muted" style="font-size:12px">{{ icona('nota', 'ic-mini') }} {{ _(r.deleted_reason) }}</div>{% endif %}
       </td>
       <td class="muted">{{ r.date | dateit }}</td>
-      <td class="num">{{ r.total_cents | chf(false) if r.total_cents is not none else '—' }}</td>
-      <td class="muted">{{ r.deleted_at }}</td>
+      <td class="num" data-o="{{ r.total_cents if r.total_cents is not none else '' }}">{{ r.total_cents | chf(false) if r.total_cents is not none else '—' }}</td>
+      <td class="muted" data-o="{{ r.deleted_at or '' }}">{{ r.deleted_at }}</td>
       <td class="right">
         <form method="post" action="{{ url_for('cestino_ripristina', inv_id=r.id) }}">
           <button class="btn small">↩︎ {{ _('Ripristina') }}</button>
@@ -38,13 +40,15 @@
   <p class="muted" style="margin-top:-6px">
     {{ _('Una copia viene creata da sola a ogni avvio dell’app e <strong>prima</strong> di ogni eliminazione o reimport. Vengono conservate le ultime 40.') | safe }}</p>
   {% if backups %}
-  <table>
-    <tr><th>{{ _('Quando') }}</th><th>{{ _('Motivo') }}</th><th class="num">{{ _('Dimensione') }}</th></tr>
+  <table class="ordinabile">
+    <thead>
+    <tr><th data-tipo="data">{{ _('Quando') }}</th><th data-tipo="testo">{{ _('Motivo') }}</th><th class="num" data-tipo="numero">{{ _('Dimensione') }}</th></tr>
+    </thead>
     {% for b in backups %}
     <tr>
-      <td>{{ b.when.strftime('%d.%m.%Y %H:%M:%S') }}</td>
+      <td data-o="{{ b.when.strftime('%Y-%m-%d %H:%M:%S') }}">{{ b.when.strftime('%d.%m.%Y %H:%M:%S') }}</td>
       <td class="muted">{{ b.motivo or '—' }}</td>
-      <td class="num muted">{{ (b.size / 1024) | round | int }} KB</td>
+      <td class="num muted" data-o="{{ b.size }}">{{ (b.size / 1024) | round | int }} KB</td>
     </tr>
     {% endfor %}
   </table>
