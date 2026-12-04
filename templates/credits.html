@@ -64,12 +64,31 @@
 </div>
 {% else %}
 <div class="panel">
-  <table>
-    <tr><th>{{ _('Cliente') }}</th><th>{{ _('Pacchetto') }}</th><th class="num">{{ _('Usati') }}</th>
-        <th class="num">{{ _('Rimasti') }}</th><th>{{ _('Dal') }}</th><th>{{ _('Ultima sessione') }}</th>
-        <th>{{ _('Stato') }}</th><th></th></tr>
+  {# Cliccando un'intestazione la tabella si ordina (static/app.js, «tabelle
+     ordinabili»). Ogni cliente sta in un suo <tbody> con i valori da
+     confrontare negli attributi data-o-*: cosi' la riga nascosta «Cambia
+     fattura» si sposta insieme alla sua. Un valore vuoto va sempre in fondo. #}
+  <table class="ordinabile" id="tabella-crediti" data-titolo="{{ _('Clicca per ordinare') }}">
+    <thead>
+    <tr><th data-ordina="cliente" data-tipo="testo">{{ _('Cliente') }}</th>
+        <th data-ordina="pacchetto" data-tipo="testo">{{ _('Pacchetto') }}</th>
+        <th class="num" data-ordina="usati" data-tipo="numero">{{ _('Usati') }}</th>
+        <th class="num" data-ordina="rimasti" data-tipo="numero">{{ _('Rimasti') }}</th>
+        <th data-ordina="dal" data-tipo="testo">{{ _('Dal') }}</th>
+        <th data-ordina="ultima" data-tipo="testo">{{ _('Ultima sessione') }}</th>
+        <th data-ordina="stato" data-tipo="numero">{{ _('Stato') }}</th><th></th></tr>
+    </thead>
     {% for r in righe %}
     {% set pieno = r.terminati %}
+    {# le date arrivano come AAAA-MM-GG: in ordine alfabetico sono gia' in
+       ordine di tempo. Stato: prima i terminati, poi in esaurimento, poi in corso. #}
+    <tbody data-o-cliente="{{ r.cliente }}"
+           data-o-pacchetto="{{ r.pacchetto or '' }}"
+           data-o-usati="{{ r.usati if r.pacchetto else '' }}"
+           data-o-rimasti="{{ r.rimasti if r.pacchetto else '' }}"
+           data-o-dal="{{ (r.inizio or '') if r.pacchetto else '' }}"
+           data-o-ultima="{{ (r.ultima_sessione or '') if r.pacchetto else '' }}"
+           data-o-stato="{{ (0 if r.terminati else (1 if r.in_esaurimento else 2)) if r.pacchetto else '' }}">
     <tr>
       <td><strong>{{ r.cliente }}</strong>
         {% if r.pacchetto and r.intestato_a != r.cliente %}<div class="muted" style="font-size:12px">{{ _('pacchetto {chi}').format(chi=r.intestato_a) }}</div>{% endif %}
@@ -150,6 +169,7 @@
       </td>
     </tr>
     {% endif %}
+    </tbody>
     {% endfor %}
   </table>
 </div>

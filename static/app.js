@@ -247,3 +247,77 @@
     clientSel.disabled = newToggle.checked;
   });
 })();
+
+/* Tabelle ordinabili (per ora la pagina Crediti).
+   La tabella ha class="ordinabile"; ogni <th data-ordina="chiave"
+   data-tipo="testo|numero"> diventa un pulsante; ogni riga-gruppo e' un
+   <tbody data-o-chiave="valore">. Primo click: crescente; secondo:
+   decrescente. Un valore vuoto (es. nessuna sessione ancora) resta sempre in
+   fondo. A parita' resta l'ordine di partenza. La scelta si ricorda su questo
+   computer, cosi' tornando sulla pagina la lista e' ordinata come l'avevi lasciata. */
+(function () {
+  const lingua = document.documentElement.lang || 'it';
+
+  function confronta(a, b, tipo) {
+    if (tipo === 'numero') return Number(a) - Number(b);
+    return a.localeCompare(b, lingua, { numeric: true, sensitivity: 'base' });
+  }
+
+  function ricorda(id, valore) {
+    try { localStorage.setItem('ordine-' + id, JSON.stringify(valore)); } catch (e) { /* niente */ }
+  }
+  function ricordato(id) {
+    try { return JSON.parse(localStorage.getItem('ordine-' + id) || 'null'); } catch (e) { return null; }
+  }
+
+  document.querySelectorAll('table.ordinabile').forEach(function (tabella) {
+    const gruppi = Array.from(tabella.tBodies);
+    gruppi.forEach(function (g, i) { g.dataset.oPosto = i; });
+    const intestazioni = Array.from(tabella.querySelectorAll('th[data-ordina]'));
+
+    function ordina(chiave, verso) {
+      const th = tabella.querySelector('th[data-ordina="' + chiave + '"]');
+      if (!th) return;
+      const tipo = th.dataset.tipo;
+      const attr = 'o' + chiave.charAt(0).toUpperCase() + chiave.slice(1);
+      const ordinati = Array.from(tabella.tBodies).sort(function (x, y) {
+        const a = x.dataset[attr] || '', b = y.dataset[attr] || '';
+        if (!a || !b) {
+          if (a !== b) return a ? -1 : 1;           // i vuoti in fondo
+        } else {
+          const c = confronta(a, b, tipo) * (verso === 'giu' ? -1 : 1);
+          if (c) return c;
+        }
+        return x.dataset.oPosto - y.dataset.oPosto;
+      });
+      ordinati.forEach(function (g) { tabella.appendChild(g); });
+      intestazioni.forEach(function (h) {
+        const su = h === th ? (verso === 'giu' ? 'descending' : 'ascending') : 'none';
+        h.setAttribute('aria-sort', su);
+        h.querySelector('.freccia').textContent =
+          su === 'ascending' ? ' ▲' : su === 'descending' ? ' ▼' : '';
+      });
+      if (tabella.id) ricorda(tabella.id, { chiave: chiave, verso: verso });
+    }
+
+    intestazioni.forEach(function (th) {
+      const bottone = document.createElement('button');
+      bottone.type = 'button';
+      bottone.className = 'ordina';
+      bottone.title = tabella.dataset.titolo || '';
+      while (th.firstChild) bottone.appendChild(th.firstChild);
+      const freccia = document.createElement('span');
+      freccia.className = 'freccia';
+      freccia.setAttribute('aria-hidden', 'true');
+      bottone.appendChild(freccia);
+      th.appendChild(bottone);
+      bottone.addEventListener('click', function () {
+        const giaSu = th.getAttribute('aria-sort') === 'ascending';
+        ordina(th.dataset.ordina, giaSu ? 'giu' : 'su');
+      });
+    });
+
+    const prima = tabella.id && ricordato(tabella.id);
+    if (prima && prima.chiave) ordina(prima.chiave, prima.verso);
+  });
+})();
