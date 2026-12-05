@@ -340,8 +340,8 @@ def _test_email(r):
     PT = {'nome': 'Personal Training', 'ogni_mese': 0}
 
     inv = _Finta(number=99, total_cents=110000, pdf_path='', source_file='',
-                 client_name='Chiara De Santis')
-    mensile = _Finta(name='Chiara De Santis', email='b@esempio.ch',
+                 client_name='Erika Von Arx')
+    mensile = _Finta(name='Erika Von Arx', email='b@esempio.ch',
                      abbonamento=1, tono='informale')
     pacchetto = _Finta(name='Petra Müller', email='d@esempio.ch',
                        abbonamento=0, tono='formale')
@@ -429,7 +429,7 @@ def _test_email(r):
     finto.close()
 
     _check(r, 'Email', 'nome di battesimo dal nome completo',
-           mailer.nome_di_battesimo('Chiara De Santis'), 'Chiara')
+           mailer.nome_di_battesimo('Erika Von Arx'), 'Erika')
 
     # i due modelli: sceglierli da soli e poterli forzare a mano
     prove = dict(S, email_corpo_coaching='TESTO-COACHING', email_corpo_pt='TESTO-PT')
@@ -439,7 +439,7 @@ def _test_email(r):
            mailer.modello_di(None), 'pt')
     _check(r, 'Email', 'senza servizio non se ne inventa uno', mailer.servizio_di(None), '')
     # «la fattura di questo mese» la decide il servizio, non la casella del cliente
-    senza_ordine = _Finta(name='Chiara De Santis', email='b@esempio.ch',
+    senza_ordine = _Finta(name='Erika Von Arx', email='b@esempio.ch',
                           abbonamento=0, tono='informale')
     corpo_mese = mailer.componi(inv, senza_ordine, S, [], servizio=RUNNING)['body']
     _check(r, 'Email', 'abbonamento senza ordine permanente: «this month’s invoice» lo stesso',
@@ -585,8 +585,8 @@ def _test_oggetto(r):
     from .db import DEFAULT_SETTINGS as S
 
     inv = _Finta(number=87, total_cents=11000, pdf_path='', source_file='',
-                 client_name='Chiara De Santis')
-    cli = _Finta(name='Chiara De Santis', email='b@esempio.ch',
+                 client_name='Erika Von Arx')
+    cli = _Finta(name='Erika Von Arx', email='b@esempio.ch',
                  abbonamento=1, tono='informale')
 
     # --- il periodo scritto sulla fattura ---
@@ -616,7 +616,7 @@ def _test_oggetto(r):
            mailer.stile_mesi(['[Sept]', '[Sep]']).get(9), 'Sep')
 
     # --- il mese completo, con e senza aiuto dal passato ---
-    _check(r, 'Oggetto email', 'Chiara: 13.08–12.09 → Aug/Sept',
+    _check(r, 'Oggetto email', 'Erika: 13.08–12.09 → Aug/Sept',
            mailer.mese_oggetto(['Monthly abo: running coaching 13.08.26 \u2013 12.09.26'],
                                ['Online Running Coaching \u2013 [Aug/Sept] \u2013 EM']),
            'Aug/Sept')
@@ -899,7 +899,7 @@ def _test_clienti_crediti(r):
                S.cliente('marco')['fattura_a'], 'Giulia Ferrari')
 
         for titolo, atteso in (('Giulia', 'giulia'), ('Marco B. pt Bike', 'marco'),
-                               ('Luca', 'luca'), ('Federico', None), ('Giulia birthday', None),
+                               ('Luca', 'luca'), ('Ignoto', None), ('Giulia birthday', None),
                                ('Giuliana', None), ('Marco con Giulia', 'marco')):
             _check(r, cat, f'nel calendario «{titolo}» è {atteso}', S.classifica(titolo)[0], atteso)
 
@@ -4739,7 +4739,7 @@ def _test_intestatario(r):
     con.execute("INSERT INTO clients(key, name, address1, address2, file_label, intestatario) "
                 "VALUES('anna','Anna','Via delle Prove 1','8000 Cittanova','Anna','Luca Conti')")
     con.execute("INSERT INTO clients(key, name, address1, address2, file_label) "
-                "VALUES('sara','Sara Bernasconi','Via delle Prove 2','8000 Cittanova','Sara B')")
+                "VALUES('vera','Vera Buergi','Via delle Prove 2','8000 Cittanova','Vera B')")
     con.commit()
 
     def intestata_a(chiave):
@@ -4755,10 +4755,10 @@ def _test_intestatario(r):
     _check(r, 'Intestatario', 'ma il nome del file resta quello del cliente',
            nome_file('anna'), 'Anna')
     _check(r, 'Intestatario', 'senza intestatario: la fattura va al cliente',
-           intestata_a('sara'), 'Sara Bernasconi')
+           intestata_a('vera'), 'Vera Buergi')
     _check(r, 'Intestatario', 'campo con soli spazi vale come vuoto',
-           (lambda: (con.execute("UPDATE clients SET intestatario='   ' WHERE key='sara'"),
-                     intestata_a('sara'))[1])(), 'Sara Bernasconi')
+           (lambda: (con.execute("UPDATE clients SET intestatario='   ' WHERE key='vera'"),
+                     intestata_a('vera'))[1])(), 'Vera Buergi')
     con.close()
 
 
@@ -4824,7 +4824,7 @@ def _test_banca(r):
     ins = ('INSERT INTO invoices(number, client_name, date, year, total_cents, status, '
            'source) VALUES(?,?,?,?,?,?,"app")')
     con.execute(ins, (82, 'Sofia Ferrari', '2026-07-24', 2026, 11000, 'emessa'))
-    con.execute(ins, (83, 'Chiara De Santis', '2026-07-25', 2026, 11000, 'emessa'))
+    con.execute(ins, (83, 'Erika Von Arx', '2026-07-25', 2026, 11000, 'emessa'))
     con.execute(ins, (60, 'Nadia Rossi', '2026-07-20', 2026, 11000, 'pagata'))
     con.commit()
 
@@ -4971,15 +4971,15 @@ def _test_pacchetto(r):
     # giusto si troverebbe solo perche' e' l'unico con quel numero, e questo
     # test non direbbe niente sui segni.
     crea('Tizio R #38.docx', 'Tizio R ^LN38.pdf', 'Anna B #38.docx', 'Anna B ^N38.pdf',
-         'Marta L #33.docx', 'Marta L ^33.pdf', 'Anna B #33.docx', 'Anna B ^N33.pdf',
+         'Nina L #33.docx', 'Nina L ^33.pdf', 'Anna B #33.docx', 'Anna B ^N33.pdf',
          'Sofia #37.docx', 'Sofia#37.pdf', 'Anna B #37.docx', 'Anna B ^N37.pdf',
-         'Marta L_47.docx', 'Marta L_47.pdf')
+         'Nina L_47.docx', 'Nina L_47.pdf')
     _check(r, 'Pacchetto commercialista',
            'il PDF si trova anche se il segno davanti al numero cambia',
-           (gemello('Tizio R #38.docx'), gemello('Marta L #33.docx'),
-            gemello('Sofia #37.docx'), gemello('Marta L_47.docx')),
-           ('Tizio R ^LN38.pdf', 'Marta L ^33.pdf',
-            'Sofia#37.pdf', 'Marta L_47.pdf'))
+           (gemello('Tizio R #38.docx'), gemello('Nina L #33.docx'),
+            gemello('Sofia #37.docx'), gemello('Nina L_47.docx')),
+           ('Tizio R ^LN38.pdf', 'Nina L ^33.pdf',
+            'Sofia#37.pdf', 'Nina L_47.pdf'))
 
     # la #6 non deve prendersi il PDF della #56
     crea('Tizio #6.docx', 'Tizio ^N56.pdf')
@@ -5009,9 +5009,9 @@ def _test_pacchetto(r):
            '#59 Sofia Ferrari.pdf')
     _check(r, 'Pacchetto commercialista',
            'una fattura senza numero tiene il nome che ha',
-           E._nome_copia(_Finta(number=None, client_name='Marta L'),
-                         '/x/Marta 16.01.24.pdf'),
-           'Marta 16.01.24.pdf')
+           E._nome_copia(_Finta(number=None, client_name='Nina L'),
+                         '/x/Nina 16.01.24.pdf'),
+           'Nina 16.01.24.pdf')
 
 
 def _test_pacchetto_lingua(r):
