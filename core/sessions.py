@@ -349,7 +349,7 @@ def prossimo_id_pacchetto(reg, chiave):
     # senza prefisso scritto se ne ricava uno dal nome: Anna Rossi -> ANN-01
     pref = (c and c['prefisso']) or (chiave or 'PAC')[:3].upper()
     n = 0
-    # i nomi dei pacchetti tolti restano presi: due STR-01 confonderebbero
+    # i nomi dei pacchetti tolti restano presi: due ANN-01 confonderebbero
     for p in list(reg['pacchetti']) + list(reg.get('pacchetti_tolti') or []):
         m = re.match(rf'^{pref}-(\d+)$', p['id'])
         if m:
