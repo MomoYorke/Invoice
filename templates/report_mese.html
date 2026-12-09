@@ -13,7 +13,11 @@
 <div class="panel">
   <h2 style="margin-top:0">{{ _('Da fatturare presto') }}</h2>
   {% for x in rep.da_fatturare %}
+    {% if x.senza_fattura %}
+    <p style="margin:4px 0;color:#b91c1c"><strong>{{ x.cliente }}</strong>: {{ _('pacchetto senza fattura, {sedute} sedute fatte non coperte').format(sedute=x.usati) }}</p>
+    {% else %}
     <p style="margin:4px 0"><strong>{{ x.cliente }}</strong>: {{ _('{rimasti} crediti rimasti').format(rimasti=x.rimasti) }}</p>
+    {% endif %}
   {% else %}
     <p class="muted">{{ _('Nessuno: tutti hanno ancora più di 2 crediti.') }}</p>
   {% endfor %}

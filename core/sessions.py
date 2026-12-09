@@ -43,6 +43,9 @@ SOGLIA_ESAURIMENTO = 2   # spec 6.2: <=2 rimasti => "In esaurimento"
 STATO_TERMINATI = 'Crediti terminati'
 STATO_ESAURIMENTO = 'In esaurimento'
 STATO_CORSO = 'In corso'
+# Il calendario apre da solo il pacchetto dopo quando il cliente continua a
+# venire: senza una fattura dietro, le sedute fatte li' non sono pagate.
+STATO_SENZA_FATTURA = 'Senza fattura'
 
 
 # ------------------------------------------------------- chi fa le sedute
@@ -526,6 +529,25 @@ def _mese_in_vista(reg, mesi, oggi):
             'in_corso': bool(in_corso), 'fatturato': bool(m.get('fattura_numero'))}
 
 
+def fatture_in_attesa(reg, chiave):
+    """Le fatture di quel cliente che aspettano la fine del pacchetto aperto,
+    la piu' vecchia prima: [{'numero', 'sedute'}]. Nella forma vecchia del
+    registro c'era solo il numero: allora le sedute sono None."""
+    attese = (reg.get('prepagate') or {}).get(chiave)
+    if attese in (None, ''):
+        return []
+    if not isinstance(attese, list):
+        attese = [attese]
+    fuori = []
+    for a in attese:
+        if isinstance(a, dict):
+            fuori.append({'numero': a.get('numero'),
+                          'sedute': int(a['sedute']) if a.get('sedute') is not None else None})
+        else:
+            fuori.append({'numero': a, 'sedute': None})
+    return fuori
+
+
 def vista_crediti(reg, oggi=None):
     """spec 6.2 — per ogni cliente con pacchetti o abbonamenti con sedute: il
     pacchetto (totali, usati, rimasti, inizio, stato) e il mese in corso.
@@ -545,12 +567,22 @@ def vista_crediti(reg, oggi=None):
             continue
         p = pacchetto_aperto_di(reg, chiave)
         rif, stato, rimasti = None, '', 0
+        # Le fatture gia' salvate che aspettano la fine del pacchetto: le loro
+        # sedute sono pagate. Se non si contassero, la pagina chiederebbe di
+        # fatturare di nuovo chi ha gia' pagato, e la fattura non si vedrebbe.
+        in_attesa = fatture_in_attesa(reg, chiave)
+        if any(a['sedute'] is None for a in in_attesa):
+            gia_pagate = SOGLIA_ESAURIMENTO + 1     # forma vecchia: quante non si sa
+        else:
+            gia_pagate = sum(a['sedute'] for a in in_attesa)
         if p:
             ricalcola(p)
             rimasti = p['rimasti']
-            if rimasti <= 0:
+            if not e_saldato(p) and not in_attesa:
+                stato = STATO_SENZA_FATTURA
+            elif rimasti + gia_pagate <= 0:
                 stato = STATO_TERMINATI
-            elif rimasti <= SOGLIA_ESAURIMENTO:
+            elif rimasti + gia_pagate <= SOGLIA_ESAURIMENTO:
                 stato = STATO_ESAURIMENTO
             else:
                 stato = STATO_CORSO
@@ -577,6 +609,7 @@ def vista_crediti(reg, oggi=None):
             'stato': stato,
             'terminati': stato == STATO_TERMINATI,
             'in_esaurimento': stato == STATO_ESAURIMENTO,
+            'senza_fattura': stato == STATO_SENZA_FATTURA,
             'aperto': bool(p),
             'saldato': e_saldato(rif) if rif else False,
             'fatturato': rif.get('fatturato') if rif else None,
@@ -584,8 +617,9 @@ def vista_crediti(reg, oggi=None):
             'nota': rif.get('nota', '') if rif else '',
             'ultima_sessione': max((s['data'] for s in contate(rif)), default=None) if rif else None,
             'mensile': mensile,
+            'in_attesa': in_attesa,
         })
-    ordine = {STATO_TERMINATI: 0, STATO_ESAURIMENTO: 1, STATO_CORSO: 2}
+    ordine = {STATO_SENZA_FATTURA: -1, STATO_TERMINATI: 0, STATO_ESAURIMENTO: 1, STATO_CORSO: 2}
     righe.sort(key=lambda r: (ordine.get(r['stato'], 9), r['cliente']))
     return righe
 
