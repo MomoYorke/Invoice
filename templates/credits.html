@@ -118,6 +118,12 @@
         {% elif r.saldato %}
           <div class="muted" style="font-size:12px;margin-top:3px">{{ _('fatturato ({rif}) — numero non registrato').format(rif=_(r.fatturato)) }}</div>
         {% endif %}
+        {# fatture gia' salvate che aprono il pacchetto dopo: le sedute sono pagate #}
+        {% for a in r.in_attesa %}
+          <div style="font-size:12px;color:#1e40af;margin-top:3px">
+            {% if a.sedute is not none %}{{ _('poi fattura #{n}: {sedute} sedute già fatturate, partono quando finisce questo pacchetto').format(n=a.numero, sedute=a.sedute) }}
+            {% else %}{{ _('poi fattura #{n}: già fatturata, parte quando finisce questo pacchetto').format(n=a.numero) }}{% endif %}</div>
+        {% endfor %}
       </td>
       <td class="right">
         <button class="btn small {{ 'secondary' if r.fattura_numero else ('' if pieno else 'secondary') }}" type="button"

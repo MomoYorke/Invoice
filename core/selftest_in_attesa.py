@@ -1,0 +1,97 @@
+# -*- coding: utf-8 -*-
+"""
+Collaudi delle fatture «in attesa»: il cliente compra un pacchetto nuovo
+mentre quello di prima ha ancora sedute. La fattura nuova non apre subito un
+pacchetto: aspetta che il primo finisca. Intanto le sue sedute sono gia'
+pagate, e la pagina Crediti, la Dashboard e il Report del mese non devono
+chiedere di fatturare di nuovo (il cliente pagherebbe due volte), ne'
+nascondere la fattura. Dati inventati, nessun registro vero.
+"""
+import datetime
+
+from .selftest_revisione_crediti import GIULIA, MARCO, PACK10, _vuoto
+
+D = datetime.date
+
+
+def _test_in_attesa(r):
+    from . import sessions as S
+    from .selftest import _check, _senza_scoppiare
+
+    S.configura([GIULIA, MARCO])
+    try:
+        _vista_e_report(r, S, _check, _senza_scoppiare)
+    finally:
+        S.ricarica()
+
+
+def _registro(S, fatte, attese=(10,)):
+    """Giulia: pacchetto da 10 (fattura #1) con `fatte` sedute, poi una
+    fattura per ogni numero in `attese`, salvate mentre il primo era aperto."""
+    reg = _vuoto()
+    S.aggancia_pacchetto(reg, 'giulia', 1, '2026-10-01', 10, PACK10)
+    for i in range(fatte):
+        S.aggiungi_sessione(reg, 'giulia', (D(2026, 10, 2) + datetime.timedelta(days=i)).isoformat(),
+                            'Giulia pt', 'ev-%d' % i)
+    for n, sedute in enumerate(attese, 2):
+        esito, _frase = S.aggancia_pacchetto(reg, 'giulia', n, '2026-11-01', sedute, PACK10)
+        assert esito == 'in_attesa', esito
+    return reg
+
+
+def _vista_e_report(r, S, _check, _senza_scoppiare):
+    from . import report_mese as R
+    from . import overview as O
+    cat = 'Fatture in attesa'
+
+    def vista(reg):
+        righe = _senza_scoppiare(lambda: S.vista_crediti(reg, D(2026, 11, 20)))
+        return next((v for v in righe if v['chiave'] == 'giulia'), {}) \
+            if isinstance(righe, list) else righe
+
+    # --- 8 sedute fatte su 10, e una fattura da 10 gia' pagata che aspetta ---
+    reg = _registro(S, 8)
+    g = vista(reg)
+    _check(r, cat, 'con 2 sedute rimaste e 10 già pagate in attesa, il cliente NON è «in esaurimento»',
+           (g.get('rimasti'), g.get('stato'), g.get('in_esaurimento'), g.get('terminati')),
+           (2, S.STATO_CORSO, False, False))
+    _check(r, cat, 'la pagina Crediti sa quale fattura aspetta e quante sedute porta',
+           g.get('in_attesa'), [{'numero': 2, 'sedute': 10}])
+    rep = _senza_scoppiare(lambda: R.costruisci(reg, '2026-10', oggi=D(2026, 11, 20)))
+    _check(r, cat, 'il Report del mese non lo mette fra «da fatturare»',
+           [x['cliente'] for x in rep['da_fatturare']] if isinstance(rep, dict) else rep, [])
+
+    # --- poi le ultime 2 sedute: il pacchetto e' pieno, la fattura dopo e' pagata
+    #     e aspetta la prossima seduta per aprire il pacchetto nuovo ---
+    reg = _registro(S, 8)
+    for i in (8, 9):
+        S.aggiungi_sessione(reg, 'giulia', '2026-11-%02d' % (i + 2), 'Giulia pt', 'ev-%d' % i)
+    g = vista(reg)
+    _check(r, cat, 'pacchetto finito ma fattura dopo già pagata: non «Crediti terminati»',
+           (g.get('stato'), g.get('terminati')), (S.STATO_CORSO, False))
+    _check(r, cat, 'e la Dashboard non lo chiede da rifatturare',
+           _senza_scoppiare(lambda: O._crediti_finiti(reg)), [])
+
+    # --- in attesa c'e' poco: 1 seduta pagata + 1 rimasta = ancora in esaurimento ---
+    reg = _registro(S, 9, attese=(1,))
+    g = vista(reg)
+    _check(r, cat, 'se rimasti + in attesa sono ancora pochi, resta «in esaurimento»',
+           (g.get('stato'), g.get('in_attesa')), (S.STATO_ESAURIMENTO, [{'numero': 2, 'sedute': 1}]))
+
+    # --- due fatture in attesa: tutte e due, in ordine ---
+    reg = _registro(S, 3, attese=(10, 5))
+    _check(r, cat, 'due fatture in attesa si vedono tutte e due, la più vecchia prima',
+           vista(reg).get('in_attesa'), [{'numero': 2, 'sedute': 10}, {'numero': 3, 'sedute': 5}])
+
+    # --- la forma vecchia del registro: solo il numero, senza sedute ---
+    reg = _registro(S, 9, attese=())
+    reg['prepagate'] = {'giulia': 7}
+    g = vista(reg)
+    _check(r, cat, 'registro vecchio (solo il numero): la fattura si vede e non si chiede di rifatturare',
+           (g.get('in_attesa'), g.get('in_esaurimento')), ([{'numero': 7, 'sedute': None}], False))
+
+    # --- senza attese non cambia niente ---
+    reg = _registro(S, 9, attese=())
+    g = vista(reg)
+    _check(r, cat, 'senza fatture in attesa tutto come prima',
+           (g.get('stato'), g.get('in_attesa')), (S.STATO_ESAURIMENTO, []))

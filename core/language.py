@@ -589,6 +589,10 @@ TESTI = {
         'In corso': 'In progress',
         '✓ incassata': '✓ collected',
         'da incassare': 'to collect',
+        'poi fattura #{n}: {sedute} sedute già fatturate, partono quando finisce questo pacchetto':
+            'then invoice #{n}: {sedute} sessions already invoiced, they start when this pack ends',
+        'poi fattura #{n}: già fatturata, parte quando finisce questo pacchetto':
+            'then invoice #{n}: already invoiced, it starts when this pack ends',
         'fatturato ({rif}) — numero non registrato':
             'invoiced ({rif}) — number not recorded',
         'Cambia fattura': 'Change invoice',
@@ -2422,6 +2426,10 @@ TESTI = {
         'In corso': 'Laufend',
         '✓ incassata': '✓ eingegangen',
         'da incassare': 'offen',
+        'poi fattura #{n}: {sedute} sedute già fatturate, partono quando finisce questo pacchetto':
+            'danach Rechnung #{n}: {sedute} Sitzungen bereits verrechnet, sie beginnen, wenn dieses Paket endet',
+        'poi fattura #{n}: già fatturata, parte quando finisce questo pacchetto':
+            'danach Rechnung #{n}: bereits verrechnet, sie beginnt, wenn dieses Paket endet',
         'fatturato ({rif}) — numero non registrato':
             'fakturiert ({rif}) — Nummer nicht erfasst',
         'Cambia fattura': 'Rechnung ändern',
