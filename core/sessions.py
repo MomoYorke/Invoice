@@ -43,6 +43,9 @@ SOGLIA_ESAURIMENTO = 2   # spec 6.2: <=2 rimasti => "In esaurimento"
 STATO_TERMINATI = 'Crediti terminati'
 STATO_ESAURIMENTO = 'In esaurimento'
 STATO_CORSO = 'In corso'
+# Il calendario apre da solo il pacchetto dopo quando il cliente continua a
+# venire: senza una fattura dietro, le sedute fatte li' non sono pagate.
+STATO_SENZA_FATTURA = 'Senza fattura'
 
 
 # ------------------------------------------------------- chi fa le sedute
@@ -575,7 +578,9 @@ def vista_crediti(reg, oggi=None):
         if p:
             ricalcola(p)
             rimasti = p['rimasti']
-            if rimasti + gia_pagate <= 0:
+            if not e_saldato(p) and not in_attesa:
+                stato = STATO_SENZA_FATTURA
+            elif rimasti + gia_pagate <= 0:
                 stato = STATO_TERMINATI
             elif rimasti + gia_pagate <= SOGLIA_ESAURIMENTO:
                 stato = STATO_ESAURIMENTO
@@ -604,6 +609,7 @@ def vista_crediti(reg, oggi=None):
             'stato': stato,
             'terminati': stato == STATO_TERMINATI,
             'in_esaurimento': stato == STATO_ESAURIMENTO,
+            'senza_fattura': stato == STATO_SENZA_FATTURA,
             'aperto': bool(p),
             'saldato': e_saldato(rif) if rif else False,
             'fatturato': rif.get('fatturato') if rif else None,
@@ -613,7 +619,7 @@ def vista_crediti(reg, oggi=None):
             'mensile': mensile,
             'in_attesa': in_attesa,
         })
-    ordine = {STATO_TERMINATI: 0, STATO_ESAURIMENTO: 1, STATO_CORSO: 2}
+    ordine = {STATO_SENZA_FATTURA: -1, STATO_TERMINATI: 0, STATO_ESAURIMENTO: 1, STATO_CORSO: 2}
     righe.sort(key=lambda r: (ordine.get(r['stato'], 9), r['cliente']))
     return righe
 

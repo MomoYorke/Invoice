@@ -427,6 +427,21 @@ def da_fare(con, settings, registro=None, cartella_backup=None):
             'link': ('crediti', {}),
         })
 
+    senza = _senza_fattura(registro)
+    if senza:
+        voci.append({
+            'chiave': 'senza-fattura', 'icona': 'crediti',
+            'titolo': L.t('Pacchetti senza fattura', lg),
+            'quante': len(senza),
+            'unita': L.t('clienti' if len(senza) != 1 else 'cliente', lg),
+            'importo': None,
+            'dettaglio': L.t('{chi} — fa sedute che nessuna fattura copre', lg).format(
+                chi=', '.join(senza[:4])
+                    + (L.t(' e altri', lg) if len(senza) > 4 else '')),
+            'urgenza': RITARDO,
+            'link': ('crediti', {}),
+        })
+
     in_piu = _sedute_in_piu(registro)
     if in_piu:
         quante = sum(n for _chi, n in in_piu)
@@ -511,6 +526,19 @@ def _crediti_finiti(registro):
         from . import sessions
         return [r.get('cliente') or r.get('chiave')
                 for r in sessions.vista_crediti(registro) if r.get('terminati')]
+    except Exception:
+        return []          # i crediti non devono poter spegnere la Dashboard
+
+
+def _senza_fattura(registro):
+    """I clienti che fanno sedute su un pacchetto aperto dal calendario, che
+    nessuna fattura copre: sono sedute non pagate."""
+    if registro is None:
+        return []
+    try:
+        from . import sessions
+        return [r.get('cliente') or r.get('chiave')
+                for r in sessions.vista_crediti(registro) if r.get('senza_fattura')]
     except Exception:
         return []          # i crediti non devono poter spegnere la Dashboard
 

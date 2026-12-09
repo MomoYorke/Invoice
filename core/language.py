@@ -589,6 +589,24 @@ TESTI = {
         'In corso': 'In progress',
         '✓ incassata': '✓ collected',
         'da incassare': 'to collect',
+        'Senza fattura':
+            'No invoice',
+        'Pacchetti senza fattura':
+            'Packs without an invoice',
+        '{chi} — fa sedute che nessuna fattura copre':
+            '{chi} — has sessions that no invoice covers',
+        '{cliente}: pacchetto senza fattura, {sedute} sedute fatte non coperte':
+            '{cliente}: pack without an invoice, {sedute} sessions done and not covered',
+        'pacchetto senza fattura, {sedute} sedute fatte non coperte':
+            'pack without an invoice, {sedute} sessions done and not covered',
+        'Pacchetto senza fattura per {n} cliente:':
+            'Pack without an invoice for {n} client:',
+        'Pacchetti senza fattura per {n} clienti:':
+            'Packs without an invoice for {n} clients:',
+        'il pacchetto finito è ricominciato da solo col calendario, ma nessuna fattura lo copre. Fai la fattura del pacchetto a questo cliente: si collega da sola.':
+            'the used-up pack started again by itself from the calendar, but no invoice covers it. Make the pack invoice for this client: it links by itself.',
+        'Fai la fattura →':
+            'Make the invoice →',
         'poi fattura #{n}: {sedute} sedute già fatturate, partono quando finisce questo pacchetto':
             'then invoice #{n}: {sedute} sessions already invoiced, they start when this pack ends',
         'poi fattura #{n}: già fatturata, parte quando finisce questo pacchetto':
@@ -2426,6 +2444,24 @@ TESTI = {
         'In corso': 'Laufend',
         '✓ incassata': '✓ eingegangen',
         'da incassare': 'offen',
+        'Senza fattura':
+            'Ohne Rechnung',
+        'Pacchetti senza fattura':
+            'Pakete ohne Rechnung',
+        '{chi} — fa sedute che nessuna fattura copre':
+            '{chi} — hat Sitzungen, die keine Rechnung abdeckt',
+        '{cliente}: pacchetto senza fattura, {sedute} sedute fatte non coperte':
+            '{cliente}: Paket ohne Rechnung, {sedute} Sitzungen gemacht und nicht abgedeckt',
+        'pacchetto senza fattura, {sedute} sedute fatte non coperte':
+            'Paket ohne Rechnung, {sedute} Sitzungen gemacht und nicht abgedeckt',
+        'Pacchetto senza fattura per {n} cliente:':
+            'Paket ohne Rechnung für {n} Kunden:',
+        'Pacchetti senza fattura per {n} clienti:':
+            'Pakete ohne Rechnung für {n} Kunden:',
+        'il pacchetto finito è ricominciato da solo col calendario, ma nessuna fattura lo copre. Fai la fattura del pacchetto a questo cliente: si collega da sola.':
+            'das aufgebrauchte Paket hat über den Kalender von selbst neu begonnen, aber keine Rechnung deckt es ab. Erstelle die Paketrechnung für diesen Kunden: sie wird automatisch verknüpft.',
+        'Fai la fattura →':
+            'Rechnung erstellen →',
         'poi fattura #{n}: {sedute} sedute già fatturate, partono quando finisce questo pacchetto':
             'danach Rechnung #{n}: {sedute} Sitzungen bereits verrechnet, sie beginnen, wenn dieses Paket endet',
         'poi fattura #{n}: già fatturata, parte quando finisce questo pacchetto':

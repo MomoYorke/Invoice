@@ -44,6 +44,17 @@
 </div>
 {% endif %}
 
+{% set senza = righe | selectattr('senza_fattura') | list %}
+{% if senza %}
+<div class="flash error" style="font-size:15px">
+  {{ icona('soldi', 'ic-mini') }}
+  <strong>{% if senza | length == 1 %}{{ _('Pacchetto senza fattura per {n} cliente:').format(n=1) }}
+    {%- else %}{{ _('Pacchetti senza fattura per {n} clienti:').format(n=senza | length) }}{% endif %}</strong>
+  {{ senza | map(attribute='cliente') | join(', ') }} —
+  {{ _('il pacchetto finito è ricominciato da solo col calendario, ma nessuna fattura lo copre. Fai la fattura del pacchetto a questo cliente: si collega da sola.') }}
+</div>
+{% endif %}
+
 {% set esauriti = righe | selectattr('terminati') | list %}
 
 {% if esauriti %}
@@ -96,9 +107,9 @@
       <td class="muted">{{ r.inizio | dateit if r.inizio else '—' }}</td>
       <td class="muted">{{ r.ultima_sessione | dateit if r.ultima_sessione else '—' }}</td>
       {# Stato: prima i terminati, poi in esaurimento, poi in corso #}
-      <td data-o="{{ 0 if r.terminati else (1 if r.in_esaurimento else 2) }}">
+      <td data-o="{{ -1 if r.senza_fattura else (0 if r.terminati else (1 if r.in_esaurimento else 2)) }}">
         <span class="badge {{ 'emessa' if r.in_esaurimento else 'pagata' }}"
-              style="{{ 'background:#fee2e2;color:#b91c1c' if pieno }}">{{ _(r.stato) }}</span>
+              style="{{ 'background:#fee2e2;color:#b91c1c' if pieno or r.senza_fattura }}">{{ _(r.stato) }}</span>
         {% if r.fattura_numero %}
           {% if r.fattura_stato == 'pagata' %}
             <div style="font-size:12px;color:#065f46;margin-top:3px">
@@ -126,6 +137,9 @@
         {% endfor %}
       </td>
       <td class="right">
+        {% if r.senza_fattura %}
+        <a class="btn small" href="{{ url_for('nuova') }}" style="margin-bottom:6px">{{ _('Fai la fattura →') }}</a><br>
+        {% endif %}
         <button class="btn small {{ 'secondary' if r.fattura_numero else ('' if pieno else 'secondary') }}" type="button"
                 onclick="var e=document.getElementById('lk-{{ loop.index }}');e.style.display=(e.style.display==='block'?'none':'block')">
           {{ _('Cambia fattura') if r.fattura_numero else _('Collega fattura') }}

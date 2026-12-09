@@ -21,6 +21,7 @@ def _test_in_attesa(r):
     S.configura([GIULIA, MARCO])
     try:
         _vista_e_report(r, S, _check, _senza_scoppiare)
+        _senza_fattura(r, S, _check, _senza_scoppiare)
     finally:
         S.ricarica()
 
@@ -95,3 +96,53 @@ def _vista_e_report(r, S, _check, _senza_scoppiare):
     g = vista(reg)
     _check(r, cat, 'senza fatture in attesa tutto come prima',
            (g.get('stato'), g.get('in_attesa')), (S.STATO_ESAURIMENTO, []))
+
+
+def _senza_fattura(r, S, _check, _senza_scoppiare):
+    """Il pacchetto finisce, la cliente continua a venire e la fattura nuova
+    non c'e': alla prima seduta in piu' l'app apre da sola il pacchetto dopo,
+    della stessa misura, senza fattura. Le sedute fatte li' non sono pagate:
+    va detto in rosso, non mostrato in verde come un pacchetto pagato."""
+    from . import report_mese as R
+    from . import overview as O
+    cat = 'Pacchetti senza fattura'
+    reg = _vuoto()
+    S.aggancia_pacchetto(reg, 'giulia', 1, '2026-10-01', 10, PACK10)
+    S.aggancia_pacchetto(reg, 'marco', 2, '2026-10-01', 10, PACK10)
+    for i in range(12):            # 10 pagate + 2 sul pacchetto aperto da solo
+        S.aggiungi_sessione(reg, 'giulia', (D(2026, 10, 2) + datetime.timedelta(days=i)).isoformat(),
+                            'Giulia pt', 'ev-%d' % i)
+    S.aggiungi_sessione(reg, 'marco', '2026-10-05', 'Marco pt', 'ev-m')
+    righe = _senza_scoppiare(lambda: S.vista_crediti(reg, D(2026, 10, 20)))
+    vista = {v['chiave']: v for v in righe} if isinstance(righe, list) else {}
+    g, m = vista.get('giulia', {}), vista.get('marco', {})
+    _check(r, cat, 'il pacchetto aperto dal calendario senza fattura si vede come tale',
+           (g.get('pacchetto'), g.get('usati'), g.get('rimasti'), g.get('fattura_numero'),
+            g.get('stato'), g.get('senza_fattura')),
+           ('GIU-02', 2, 8, None, S.STATO_SENZA_FATTURA, True))
+    _check(r, cat, 'un pacchetto pagato resta com’era',
+           (m.get('stato'), m.get('senza_fattura')), (S.STATO_CORSO, False))
+    _check(r, cat, 'in Crediti i senza fattura vengono per primi',
+           [v['chiave'] for v in righe][:1] if isinstance(righe, list) else righe, ['giulia'])
+    rep = _senza_scoppiare(lambda: R.costruisci(reg, '2026-10', oggi=D(2026, 10, 20)))
+    _check(r, cat, 'il Report del mese lo mette fra «da fatturare»',
+           [x['cliente'] for x in rep['da_fatturare']] if isinstance(rep, dict) else rep, ['Giulia'])
+    _check(r, cat, 'la Dashboard lo dice',
+           _senza_scoppiare(lambda: O._senza_fattura(reg)), ['Giulia'])
+
+    # la fattura nuova lo paga: niente piu' avviso
+    S.aggancia_pacchetto(reg, 'giulia', 3, '2026-10-20', 10, PACK10)
+    g = next((v for v in S.vista_crediti(reg, D(2026, 10, 20)) if v['chiave'] == 'giulia'), {})
+    _check(r, cat, 'fatta la fattura, si collega al pacchetto e l’avviso sparisce',
+           (g.get('pacchetto'), g.get('fattura_numero'), g.get('senza_fattura'), g.get('stato')),
+           ('GIU-02', 3, False, S.STATO_CORSO))
+    _check(r, cat, 'e la Dashboard non lo dice più', _senza_scoppiare(lambda: O._senza_fattura(reg)), [])
+
+    # registro vecchio: «no - pagato contanti» e' pagato, non senza fattura
+    reg = _vuoto()
+    S.aggancia_pacchetto(reg, 'giulia', 1, '2026-10-01', 10, PACK10)
+    p = reg['pacchetti'][0]
+    p.pop('fattura_numero'); p['fatturato'] = 'no - pagato contanti'
+    g = next((v for v in S.vista_crediti(reg, D(2026, 10, 20)) if v['chiave'] == 'giulia'), {})
+    _check(r, cat, '«pagato contanti» scritto a mano non è un pacchetto senza fattura',
+           g.get('senza_fattura'), False)

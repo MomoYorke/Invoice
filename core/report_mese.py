@@ -48,7 +48,9 @@ def costruisci(reg, mese, eventi=(), oggi=None):
             'rimasti': v['rimasti'],
             'ultima_seduta': v['ultima_sessione'],
             'stato': v['stato'],
-            'da_fatturare': v['terminati'] or v['in_esaurimento'],
+            'da_fatturare': v['terminati'] or v['in_esaurimento'] or v['senza_fattura'],
+            'senza_fattura': v['senza_fattura'],
+            'usati': v['usati'],
         })
     righe.sort(key=lambda x: x['cliente'].lower())
 
@@ -95,6 +97,16 @@ def frase_anomalia(a, lingua=None):
     return L.t(frasi[a['tipo']], lingua).format(testo=a['testo'], quanti=a['quanti'])
 
 
+def frase_da_fatturare(x, lingua=None):
+    """Una riga di «Da fatturare presto». Un pacchetto senza fattura non ha
+    «crediti rimasti» da contare: ha sedute fatte che nessuno ha pagato."""
+    if x.get('senza_fattura'):
+        return L.t('{cliente}: pacchetto senza fattura, {sedute} sedute fatte non coperte',
+                   lingua).format(cliente=x['cliente'], sedute=x.get('usati', 0))
+    return L.t('{cliente}: {rimasti} crediti rimasti', lingua).format(
+        cliente=x['cliente'], rimasti=x['rimasti'])
+
+
 def componi(rep, destinatario, lingua=None):
     """L'email del report, in testo semplice: si legge bene anche dal telefono."""
     t = lambda f: L.t(f, lingua)
@@ -102,8 +114,7 @@ def componi(rep, destinatario, lingua=None):
     righe.append(t('Da fatturare presto'))
     if rep['da_fatturare']:
         for x in rep['da_fatturare']:
-            righe.append('- ' + t('{cliente}: {rimasti} crediti rimasti').format(
-                cliente=x['cliente'], rimasti=x['rimasti']))
+            righe.append('- ' + frase_da_fatturare(x, lingua))
     else:
         righe.append('- ' + t('Nessuno: tutti hanno ancora più di 2 crediti.'))
     righe += ['', t('Anomalie')]
@@ -133,8 +144,7 @@ def markdown(rep, lingua=None):
     t = lambda f: L.t(f, lingua)
     titolo = t('Report crediti: {mese}').format(mese=nome_mese(rep['mese'], lingua))
     righe = ['# ' + titolo, '', '## ' + t('Da fatturare presto')]
-    righe += ['- ' + t('{cliente}: {rimasti} crediti rimasti').format(
-        cliente=x['cliente'], rimasti=x['rimasti']) for x in rep['da_fatturare']] or \
+    righe += ['- ' + frase_da_fatturare(x, lingua) for x in rep['da_fatturare']] or \
         ['- ' + t('Nessuno: tutti hanno ancora più di 2 crediti.')]
     righe += ['', '## ' + t('Anomalie')]
     righe += ['- ' + ('%s  ' % _data_breve(a['data']) if a['data'] else '') + frase_anomalia(a, lingua)
