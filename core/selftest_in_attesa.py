@@ -22,6 +22,7 @@ def _test_in_attesa(r):
     try:
         _vista_e_report(r, S, _check, _senza_scoppiare)
         _senza_fattura(r, S, _check, _senza_scoppiare)
+        _chiudi_in_attesa(r, S, _check, _senza_scoppiare)
     finally:
         S.ricarica()
 
@@ -146,3 +147,56 @@ def _senza_fattura(r, S, _check, _senza_scoppiare):
     g = next((v for v in S.vista_crediti(reg, D(2026, 10, 20)) if v['chiave'] == 'giulia'), {})
     _check(r, cat, '«pagato contanti» scritto a mano non è un pacchetto senza fattura',
            g.get('senza_fattura'), False)
+
+
+def _chiudi_in_attesa(r, S, _check, _senza_scoppiare):
+    """Una fattura in attesa che non e' un pacchetto: per esempio due sedute in
+    piu' gia' fatte e pagate a parte. Se resta in coda, quando il pacchetto
+    finisce apre lei il pacchetto dopo e lo segna come pagato — nella forma
+    vecchia del registro con la misura dell'ultimo pacchetto intero, cosi'
+    l'app non chiederebbe piu' di fatturare un pacchetto vero.
+    Chiuderla la toglie dalla coda e la mette da parte, senza cancellare niente."""
+    cat = 'Chiudere una fattura in attesa'
+
+    def vista(reg):
+        righe = _senza_scoppiare(lambda: S.vista_crediti(reg, D(2026, 11, 20)))
+        return next((v for v in righe if v['chiave'] == 'giulia'), {}) \
+            if isinstance(righe, list) else righe
+
+    def chiudi(reg, numero):
+        return _senza_scoppiare(lambda: S.chiudi_in_attesa(reg, 'giulia', numero, oggi='2026-11-20'))
+
+    # --- forma vecchia (solo il numero): il caso visto in Crediti ---
+    reg = _registro(S, 9, attese=())
+    reg['prepagate'] = {'giulia': 7}
+    chiudi(reg, 7)
+    g = vista(reg)
+    _check(r, cat, 'chiusa, la fattura non è più in attesa e lo stato torna vero (1 seduta rimasta)',
+           (g.get('in_attesa'), g.get('stato')), ([], S.STATO_ESAURIMENTO))
+    _check(r, cat, 'la fattura chiusa resta registrata da parte, con il giorno',
+           [(c.get('chiave'), c.get('numero'), c.get('chiusa_il'))
+            for c in reg.get('prepagate_chiuse') or []],
+           [('giulia', 7, '2026-11-20')])
+    for i, giorno in enumerate(('2026-11-21', '2026-11-22')):
+        S.aggiungi_sessione(reg, 'giulia', giorno, 'Giulia pt', 'ev-dopo-%d' % i)
+    g = vista(reg)
+    _check(r, cat, 'finito il pacchetto, quello dopo NON risulta pagato dalla fattura chiusa',
+           (g.get('pacchetto'), g.get('fattura_numero'), g.get('senza_fattura')),
+           ('GIU-02', None, True))
+
+    # --- forma nuova, due in attesa: si chiude solo quella scelta ---
+    reg = _registro(S, 3, attese=(10, 2))
+    chiudi(reg, 3)
+    _check(r, cat, 'con due fatture in attesa si chiude solo quella scelta',
+           vista(reg).get('in_attesa'), [{'numero': 2, 'sedute': 10}])
+    _check(r, cat, 'e da parte restano anche le sue sedute',
+           [(c.get('numero'), c.get('sedute')) for c in reg.get('prepagate_chiuse') or []],
+           [(3, 2)])
+
+    # --- un numero che non e' in attesa: niente cambia ---
+    reg = _registro(S, 3, attese=(10,))
+    esito = chiudi(reg, 99)
+    _check(r, cat, 'una fattura che non è in attesa non si chiude e la coda resta com’era',
+           (str(esito).startswith('KeyError'), vista(reg).get('in_attesa'),
+            reg.get('prepagate_chiuse')),
+           (True, [{'numero': 2, 'sedute': 10}], None))

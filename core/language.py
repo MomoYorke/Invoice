@@ -1616,6 +1616,16 @@ TESTI = {
             "Package {pid} of this invoice had been removed and does not come back by itself: the sessions already done were moved. Check {cliente}'s credits on the Credits page.",
         'Togliere il pacchetto {pid}? Smette di contare crediti. Le sedute già fatte restano registrate. Se vuoi rifare la fattura, non toglierlo: rifalla e basta.':
             "Remove package {pid}? It stops counting credits. Sessions already done stay recorded. If you want to redo the invoice, don't remove it: just make it again.",
+        'Non è un pacchetto':
+            'Not a package',
+        'Usalo se questa fattura pagava sedute già fatte e non un pacchetto nuovo.':
+            'Use this if this invoice paid for sessions already done, not for a new package.',
+        'La fattura #{n} non è un pacchetto nuovo (per esempio sedute in più già fatte)? Chiudendola non aprirà il prossimo pacchetto: quando finisce questo, l’app ti chiederà di fatturarlo. La fattura resta com’è.':
+            'Is invoice #{n} not a new package (for example extra sessions already done)? Once closed it will not open the next package: when this one ends, the app will ask you to invoice it. The invoice stays as it is.',
+        'Fattura in attesa inesistente.':
+            'No such waiting invoice.',
+        'Fattura #{n} chiusa: non aprirà un pacchetto. Quando finisce il pacchetto in corso, l’app ti chiederà la fattura del prossimo.':
+            'Invoice #{n} closed: it will not open a package. When the current package ends, the app will ask you for the next invoice.',
         'Togli pacchetto':
             'Remove package',
         'Pacchetto {pid} tolto: non conta più crediti. Sedute già fatte, che restano registrate: {n}.':
@@ -3478,6 +3488,16 @@ TESTI = {
             'Das Paket {pid} dieser Rechnung wurde entfernt und kommt nicht von selbst zurück: Die bereits gemachten Sitzungen wurden verschoben. Prüfe die Guthaben von {cliente} auf der Seite Guthaben.',
         'Togliere il pacchetto {pid}? Smette di contare crediti. Le sedute già fatte restano registrate. Se vuoi rifare la fattura, non toglierlo: rifalla e basta.':
             'Paket {pid} entfernen? Es zählt keine Guthaben mehr. Bereits gemachte Sitzungen bleiben erfasst. Wenn du die Rechnung neu machen willst, entferne es nicht: Mach sie einfach neu.',
+        'Non è un pacchetto':
+            'Kein Paket',
+        'Usalo se questa fattura pagava sedute già fatte e non un pacchetto nuovo.':
+            'Verwende das, wenn diese Rechnung bereits gemachte Sitzungen bezahlt hat und kein neues Paket.',
+        'La fattura #{n} non è un pacchetto nuovo (per esempio sedute in più già fatte)? Chiudendola non aprirà il prossimo pacchetto: quando finisce questo, l’app ti chiederà di fatturarlo. La fattura resta com’è.':
+            'Ist die Rechnung #{n} kein neues Paket (zum Beispiel zusätzliche, bereits gemachte Sitzungen)? Geschlossen öffnet sie das nächste Paket nicht: Wenn dieses endet, fragt dich die App nach der Rechnung dafür. Die Rechnung bleibt, wie sie ist.',
+        'Fattura in attesa inesistente.':
+            'Diese wartende Rechnung gibt es nicht.',
+        'Fattura #{n} chiusa: non aprirà un pacchetto. Quando finisce il pacchetto in corso, l’app ti chiederà la fattura del prossimo.':
+            'Rechnung #{n} geschlossen: Sie öffnet kein Paket. Wenn das laufende Paket endet, fragt dich die App nach der nächsten Rechnung.',
         'Togli pacchetto':
             'Paket entfernen',
         'Pacchetto {pid} tolto: non conta più crediti. Sedute già fatte, che restano registrate: {n}.':
