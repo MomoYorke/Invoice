@@ -2396,6 +2396,28 @@ def crediti_togli():
     return redirect(url_for('crediti'))
 
 
+@app.route('/crediti/chiudi-attesa', methods=['POST'])
+def crediti_chiudi_attesa():
+    """Toglie dalla coda una fattura in attesa che non e' un pacchetto (per
+    esempio sedute in piu' gia' fatte). La fattura resta com'e': cambia solo
+    il registro dei crediti (sessions.chiudi_in_attesa)."""
+    chiave = request.form.get('chiave', '')
+    try:
+        numero = int(request.form.get('numero', ''))
+    except ValueError:
+        avvisa('Fattura in attesa inesistente.', 'error')
+        return redirect(url_for('crediti'))
+    try:
+        with sess.modifica() as reg:
+            sess.chiudi_in_attesa(reg, chiave, numero)
+    except KeyError:
+        avvisa('Fattura in attesa inesistente.', 'error')
+        return redirect(url_for('crediti'))
+    avvisa('Fattura #{n} chiusa: non aprirà un pacchetto. Quando finisce il pacchetto in corso, '
+           'l’app ti chiederà la fattura del prossimo.', 'ok', n=numero)
+    return redirect(url_for('crediti'))
+
+
 # ---------------------------------------------------------------- controlli / impostazioni
 @app.route('/controlli')
 def controlli():

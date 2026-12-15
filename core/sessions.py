@@ -906,6 +906,37 @@ def _prima_prepagata(reg, chiave):
     return attese or None
 
 
+def chiudi_in_attesa(reg, chiave, numero, oggi=None):
+    """Toglie dalla coda una fattura in attesa che non deve aprire un pacchetto:
+    per esempio sedute in piu' gia' fatte e pagate a parte.
+
+    Lasciata in coda, alla fine del pacchetto aperto aprirebbe lei il pacchetto
+    dopo e lo segnerebbe pagato — con la forma vecchia del registro, della
+    misura dell'ultimo pacchetto intero — e l'app non chiederebbe piu' di
+    fatturarlo. Non si cancella niente: la fattura passa in `prepagate_chiuse`,
+    con il cliente e il giorno. La fattura vera (database, PDF) non si tocca.
+
+    Ritorna la voce chiusa; KeyError se quella fattura non e' in attesa."""
+    prepagate = reg.get('prepagate') or {}
+    attese = prepagate.get(chiave)
+    lista = attese if isinstance(attese, list) else ([] if attese in (None, '') else [attese])
+    for i, a in enumerate(lista):
+        n = a.get('numero') if isinstance(a, dict) else a
+        if n == numero:
+            break
+    else:
+        raise KeyError(f'La fattura #{numero} non è in attesa per {chiave}')
+    lista.pop(i)
+    if lista and isinstance(attese, list):
+        prepagate[chiave] = lista
+    else:
+        del prepagate[chiave]
+    voce = dict(a) if isinstance(a, dict) else {'numero': a, 'sedute': None}
+    voce.update(chiave=chiave, chiusa_il=oggi or datetime.date.today().isoformat())
+    reg.setdefault('prepagate_chiuse', []).append(voce)
+    return voce
+
+
 def usa_prepagata(reg, chiave, pacchetto):
     """Se c'era una fattura in attesa per quel cliente, la applica al pacchetto nuovo.
 
