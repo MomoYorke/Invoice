@@ -34,8 +34,11 @@ SEED = os.path.join(APP_DIR, 'sessions_seed.json')
 # Prima data leggibile dal calendario: tutto cio' che precede e' congelato (spec 5.1)
 INIZIO_LETTURA = datetime.date(2026, 8, 20)
 
-# spec 5.2 — titoli che contengono un nome cliente ma NON sono sessioni
-PAROLE_ESCLUSE = ('birthday', 'compleanno', 'leaves', 'call', 'zoom')
+# spec 5.2 — titoli che contengono un nome cliente ma NON sono sessioni.
+# Si cercano come parole intere, come i nomi: «Callum» non e' una «call».
+# Per questo i plurali sono scritti a parte.
+PAROLE_ESCLUSE = ('birthday', 'birthdays', 'compleanno', 'compleanni', 'leaves',
+                  'call', 'calls', 'zoom', 'zooms')
 
 SOGLIA_ESAURIMENTO = 2   # spec 6.2: <=2 rimasti => "In esaurimento"
 
@@ -161,7 +164,7 @@ def classifica(titolo):
     if t.startswith('no '):
         return None, False, 'titolo che inizia con "no "'
     for parola in PAROLE_ESCLUSE:
-        if parola in t:
+        if re.search(r'(?<!\w)' + re.escape(parola) + r'(?!\w)', t):
             return None, False, f'contiene "{parola}"'
     # Se nel titolo compaiono piu' nomi (es. "Anna - cancelled by Bruno"),
     # il cliente e' quello nominato per PRIMO: e' il soggetto della sessione,
