@@ -44,10 +44,78 @@ def _test_revisione_crediti(r):
         _inizio_lettura(r, S, SY, _check)
         _fattura_rifatta(r, S, _check, _senza_scoppiare)
         _pacchetto_tolto(r, S, _check)
+        _titolo_cambiato(r, S, C, SY, _check)
     finally:
         S.ricarica()
     _togli_dalla_pagina(r, _check, _senza_scoppiare)
     _registro_bloccato(r, _check, _senza_scoppiare)
+
+
+def _titolo_cambiato(r, S, C, SY, _check):
+    """Una seduta gia' contata il cui titolo ora porta a un altro cliente, o a
+    nessuno: si chiede, come per una seduta sparita (revisione 22.12, punto 3)."""
+    cat = 'Revisione crediti'
+    oggi = D(2026, 10, 2)
+
+    def registro():
+        reg = _vuoto()
+        S.aggancia_pacchetto(reg, 'giulia', 1, '2026-09-20', 10, PACK10)
+        S.aggancia_pacchetto(reg, 'marco', 2, '2026-09-20', 10, PACK10)
+        SY.sincronizza(reg, [_ev('u1', '2026-10-02', 'Giulia pt')], oggi)
+        return reg
+
+    def domande_di(reg):
+        return [e for g in C.in_attesa(reg) for e in g['event_ids']]
+
+    def usati(reg, chiave):
+        return len(S.contate(S.pacchetto_aperto_di(reg, chiave)))
+
+    # «Giulia pt» diventa «no Giulia»: il cliente ha disdetto
+    reg = registro()
+    _rap, _m, domande = SY.aggiorna_dal_calendario(
+        reg, [_ev('u1', '2026-10-02', 'no Giulia')], oggi)
+    gruppi = C.in_attesa(reg)
+    _check(r, cat, 'titolo cambiato in «no …»: diventa una domanda, il credito resta finché non rispondi',
+           (domande, usati(reg, 'giulia'), [(g['cliente'], g.get('titolo')) for g in gruppi]),
+           (1, 1, [('Giulia', 'no Giulia')]))
+    C.segna(reg, domande_di(reg), 'non_fatta', oggi)
+    SY.aggiorna_dal_calendario(reg, [_ev('u1', '2026-10-02', 'no Giulia')], oggi)
+    _check(r, cat, '«non l\'ho fatta» ridà il credito, e la lettura dopo non lo riprende',
+           (usati(reg, 'giulia'), usati(reg, 'marco'), reg.get('da_confermare')), (0, 0, []))
+
+    # ritocco del titolo che lascia lo stesso cliente: nessuna domanda
+    reg = registro()
+    _rap, _m, domande = SY.aggiorna_dal_calendario(
+        reg, [_ev('u1', '2026-10-02', 'Giulia pt bike')], oggi)
+    _check(r, cat, 'titolo ritoccato, stesso cliente: nessuna domanda',
+           (domande, usati(reg, 'giulia')), (0, 1))
+
+    # «Giulia pt» diventa «Marco»: la seduta era di un altro
+    reg = registro()
+    _rap, _m, domande = SY.aggiorna_dal_calendario(reg, [_ev('u1', '2026-10-02', 'Marco')], oggi)
+    _check(r, cat, 'titolo che ora porta a un altro cliente: diventa una domanda',
+           (domande, usati(reg, 'giulia'), usati(reg, 'marco')), (1, 1, 0))
+    C.segna(reg, domande_di(reg), 'non_fatta', oggi)
+    for _volta in range(2):
+        SY.aggiorna_dal_calendario(reg, [_ev('u1', '2026-10-02', 'Marco')], oggi)
+    _check(r, cat, 'risposto «non l\'ho fatta», la seduta passa al cliente nuovo una volta sola',
+           (usati(reg, 'giulia'), usati(reg, 'marco'), reg.get('da_confermare')), (0, 1, []))
+
+    # «Tienila»: resta com'era e non si richiede
+    reg = registro()
+    SY.aggiorna_dal_calendario(reg, [_ev('u1', '2026-10-02', 'Marco')], oggi)
+    C.segna(reg, domande_di(reg), 'confermata', oggi)
+    _rap, _m, domande = SY.aggiorna_dal_calendario(reg, [_ev('u1', '2026-10-02', 'Marco')], oggi)
+    _check(r, cat, '«tienila» lascia la seduta dov\'era e non si richiede',
+           (domande, usati(reg, 'giulia'), usati(reg, 'marco')), (0, 1, 0))
+
+    # una sparita e una col titolo cambiato dello stesso cliente: due domande diverse
+    reg = registro()
+    SY.sincronizza(reg, [_ev('u2', '2026-10-01', 'Giulia pt')], oggi)
+    SY.aggiorna_dal_calendario(reg, [_ev('u1', '2026-10-02', 'no Giulia')], oggi)
+    _check(r, cat, 'sparita e titolo cambiato non finiscono nella stessa domanda',
+           sorted((g['quante'], g.get('titolo') or '') for g in C.in_attesa(reg)),
+           [(1, ''), (1, 'no Giulia')])
 
 
 def _spostata_e_calendario(r, S, C, F, SY, _check, _senza_scoppiare):

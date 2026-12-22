@@ -62,7 +62,8 @@ def costruisci(reg, mese, eventi=(), oggi=None):
     for d in conferme.in_attesa(reg):
         date_mese = [x for x in d['date'] if _nel_mese(x, mese)]
         if date_mese:
-            anomalie.append({'tipo': 'sparita', 'data': date_mese[0], 'testo': d['cliente'],
+            anomalie.append({'tipo': 'titolo' if d.get('titolo') else 'sparita',
+                             'data': date_mese[0], 'testo': d['cliente'],
                              'quanti': len(date_mese)})
     for e in reg.get('esclusi') or []:
         if _nel_mese(e.get('data'), mese) and e.get('motivo') == mensili.MOTIVO_NESSUN_ABBONAMENTO:
@@ -91,6 +92,7 @@ def frase_anomalia(a, lingua=None):
     frasi = {
         'negativi': '{testo}: crediti sotto zero ({quanti}). Controlla le sedute del pacchetto.',
         'sparita': '{testo}: {quanti} seduta/e sparite dal calendario, da confermare in Crediti.',
+        'titolo': '{testo}: una seduta ha cambiato titolo sul calendario, da confermare in Crediti.',
         'non_scalata': '«{testo}»: seduta senza pacchetto né abbonamento, non è stata scalata.',
         'sconosciuto': '«{testo}»: nessun cliente riconosciuto nel titolo. Correggi il nome nel calendario o nella scheda del cliente.',
     }

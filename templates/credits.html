@@ -28,7 +28,8 @@
   {% for d in domande %}
   <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:4px 0">
     <span>
-      {% if d.insieme %}{{ _('Sono sparite {quante} sedute di {cliente}: le hai disdette tutte?').format(quante=d.quante, cliente=d.cliente) }}
+      {% if d.titolo %}{{ _("La seduta di {giorno} di {cliente} sul calendario ora si chiama «{titolo}». L'hai disdetta, o era di qualcun altro?").format(giorno=d.date[0] | dateit, cliente=d.cliente, titolo=d.titolo) }}
+      {% elif d.insieme %}{{ _('Sono sparite {quante} sedute di {cliente}: le hai disdette tutte?').format(quante=d.quante, cliente=d.cliente) }}
       {% else %}{{ _("La seduta di {giorno} di {cliente} non è più sul calendario. L'hai disdetta?").format(giorno=d.date[0] | dateit, cliente=d.cliente) }}{% endif %}
     </span>
     <form method="post" action="{{ url_for('seduta_non_fatta') }}" style="display:inline">

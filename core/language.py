@@ -1556,6 +1556,10 @@ TESTI = {
         'Registro d’avvio': 'Startup log',
         "La seduta di {giorno} di {cliente} non è più sul calendario. L'hai disdetta?":
             'The session on {giorno} with {cliente} is no longer in the calendar. Did you cancel it?',
+        "La seduta di {giorno} di {cliente} sul calendario ora si chiama «{titolo}». L'hai disdetta, o era di qualcun altro?":
+            'The session on {giorno} with {cliente} is now called «{titolo}» in the calendar. Did you cancel it, or was it someone else’s?',
+        '{testo}: una seduta ha cambiato titolo sul calendario, da confermare in Crediti.':
+            '{testo}: a session changed its title in the calendar, to be confirmed in Credits.',
         'Sono sparite {quante} sedute di {cliente}: le hai disdette tutte?':
             '{quante} sessions with {cliente} are gone from the calendar: did you cancel them all?',
         "Non l'ho fatta": 'It did not happen',
@@ -3446,6 +3450,10 @@ TESTI = {
         'Registro d’avvio': 'Startprotokoll',
         "La seduta di {giorno} di {cliente} non è più sul calendario. L'hai disdetta?":
             'Die Einheit am {giorno} mit {cliente} steht nicht mehr im Kalender. Hast du sie abgesagt?',
+        "La seduta di {giorno} di {cliente} sul calendario ora si chiama «{titolo}». L'hai disdetta, o era di qualcun altro?":
+            'Die Einheit am {giorno} mit {cliente} heisst im Kalender jetzt «{titolo}». Hast du sie abgesagt, oder war sie von jemand anderem?',
+        '{testo}: una seduta ha cambiato titolo sul calendario, da confermare in Crediti.':
+            '{testo}: eine Einheit hat im Kalender den Titel geändert, in Guthaben zu bestätigen.',
         'Sono sparite {quante} sedute di {cliente}: le hai disdette tutte?':
             '{quante} Einheiten mit {cliente} fehlen im Kalender: hast du alle abgesagt?',
         "Non l'ho fatta": 'Hat nicht stattgefunden',
