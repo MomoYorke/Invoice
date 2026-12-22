@@ -107,9 +107,12 @@
       <td class="muted">{{ r.inizio | dateit if r.inizio else '—' }}</td>
       <td class="muted">{{ r.ultima_sessione | dateit if r.ultima_sessione else '—' }}</td>
       {# Stato: prima i terminati, poi in esaurimento, poi in corso #}
-      <td data-o="{{ -1 if r.senza_fattura else (0 if r.terminati else (1 if r.in_esaurimento else 2)) }}">
+      <td data-o="{{ -1 if r.senza_fattura else (0 if r.terminati else (1 if r.in_esaurimento else (3 if r.chiuso else 2))) }}">
         <span class="badge {{ 'emessa' if r.in_esaurimento else 'pagata' }}"
-              style="{{ 'background:#fee2e2;color:#b91c1c' if pieno or r.senza_fattura }}">{{ _(r.stato) }}</span>
+              style="{{ 'background:#fee2e2;color:#b91c1c' if pieno or r.senza_fattura }}{{ 'background:#e5e7eb;color:#374151' if r.chiuso }}">{{ _(r.stato) }}</span>
+        {% if r.chiuso %}
+          <div class="muted" style="font-size:12px;margin-top:3px">{{ _('non si rinnova (dal {data})').format(data=r.non_rinnovare | dateit) }}</div>
+        {% endif %}
         {% if r.fattura_numero %}
           {% if r.fattura_stato == 'pagata' %}
             <div style="font-size:12px;color:#065f46;margin-top:3px">
@@ -151,6 +154,19 @@
                 onclick="var e=document.getElementById('lk-{{ loop.index }}');e.style.display=(e.style.display==='block'?'none':'block')">
           {{ _('Cambia fattura') if r.fattura_numero else _('Collega fattura') }}
         </button>
+        {% if r.terminati and r.rimasti <= 0 and not r.in_attesa %}
+        <form method="post" action="{{ url_for('crediti_non_rinnovare') }}" style="margin-top:6px"
+              onsubmit='return confirm({{ _("Il pacchetto {pid} non verrà rifatto (per esempio era una seduta unica)? L’app smette di chiederti la fattura qui e in Dashboard. Non si cancella niente, e se il cliente torna la seduta nuova ti chiederà la fattura come sempre.").format(pid=r.pacchetto) | tojson }})'>
+          <input type="hidden" name="pacchetto" value="{{ r.pacchetto }}">
+          <button class="btn small secondary" title="{{ _('Per un pacchetto finito che non rifarai: smette di chiederti la fattura.') }}">{{ _('Non rinnovare') }}</button>
+        </form>
+        {% elif r.chiuso %}
+        <form method="post" action="{{ url_for('crediti_non_rinnovare') }}" style="margin-top:6px">
+          <input type="hidden" name="pacchetto" value="{{ r.pacchetto }}">
+          <input type="hidden" name="annulla" value="1">
+          <button class="btn small secondary">{{ _('Riattiva avviso') }}</button>
+        </form>
+        {% endif %}
         {% if r.fattura_stato == 'cestinata' %}
         <form method="post" action="{{ url_for('crediti_togli') }}" style="margin-top:6px"
               onsubmit='return confirm({{ _("Togliere il pacchetto {pid}? Smette di contare crediti. Le sedute già fatte restano registrate. Se vuoi rifare la fattura, non toglierlo: rifalla e basta.").format(pid=r.pacchetto) | tojson }})'>

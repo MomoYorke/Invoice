@@ -121,7 +121,7 @@ def run_all():
         _test_registro_avvio, _test_batteria_regge, _test_revisione,
         _test_revisione_crediti, _test_revisione_documento, _test_vendibile,
         _test_sconti, _test_numeri, _test_controlla_copia, _test_report,
-        _test_reimporta, _test_kpi, _test_in_attesa,
+        _test_reimporta, _test_kpi, _test_in_attesa, _test_non_rinnovare,
     ))
 
     all_ok = all(x[2] for x in r)
@@ -196,6 +196,11 @@ def _test_report(r):
 def _test_in_attesa(r):
     from . import selftest_in_attesa
     selftest_in_attesa._test_in_attesa(r)
+
+
+def _test_non_rinnovare(r):
+    from . import selftest_non_rinnovare
+    selftest_non_rinnovare._test_non_rinnovare(r)
 
 
 def _test_reimporta(r):
