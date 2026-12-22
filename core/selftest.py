@@ -913,6 +913,21 @@ def _test_clienti_crediti(r):
                                ('Giuliana', None), ('Marco con Giulia', 'marco')):
             _check(r, cat, f'nel calendario «{titolo}» è {atteso}', S.classifica(titolo)[0], atteso)
 
+        # le parole che escludono un evento sono parole intere, come i nomi:
+        # «Callum» (nome inventato) è un cliente, non una «call»
+        CALLUM = {'id': 4, 'name': 'Callum Reed', 'nome_calendario': '', 'chiave_sedute': 'callum',
+                  'archived': 0, 'intestatario': '', 'compagno': None}
+        S.configura([GIULIA, MARCO, LUCA, CALLUM])
+        for titolo, atteso in (('Callum', 'callum'), ('Callum pt', 'callum'),
+                               ('Call Giulia', None), ('Giulia calls', None),
+                               ('Zoom Giulia', None), ('Giulia zooms', None),
+                               ('Giulia leaves', None), ('Giulia birthdays', None),
+                               ('Compleanno Giulia', None), ('Compleanni Giulia', None),
+                               ('Call with Callum', None), ('Zoom-call Giulia', None)):
+            _check(r, cat, f'nel calendario «{titolo}» è {atteso} (parole escluse intere)',
+                   S.classifica(titolo)[0], atteso)
+        S.configura([GIULIA, MARCO, LUCA])
+
         vuoto = {'pacchetti': [], 'esclusi': []}
         _check(r, cat, 'la sigla dei pacchetti viene dalla chiave',
                (S.prossimo_id_pacchetto(vuoto, 'giulia'), S.prossimo_id_pacchetto(vuoto, 'marco')),
