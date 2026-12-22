@@ -925,6 +925,22 @@ def _test_clienti_crediti(r):
                S.attribuisci('marco', ['marco'])[0], 'giulia')
         _check(r, cat, 'chi non è un supplemento non cambia mai',
                S.attribuisci('giulia', ['giulia'])[0], 'giulia')
+        # un compagno archiviato non si allena piu': chi continua da solo
+        # consuma i suoi crediti, non quelli di un ex cliente che nessuno vede
+        S.configura([GIULIA, dict(MARCO, compagno='luca'), LUCA])
+        _check(r, cat, 'con il compagno archiviato la seduta da solo resta sua',
+               S.attribuisci('marco', ['marco']), ('marco', None))
+        import sync_sessions as SY
+        diviso = {'pacchetti': [], 'esclusi': [], 'prepagate': {}}
+        p = S.apri_pacchetto(diviso, 'marco', '2026-11-01', crediti=2)
+        p.update(chiavi=['marco', 'luca'], fattura_numero=5, fatturato='si - #5')
+        SY.sincronizza(diviso, [{'id': f'm{g}::2026-12-0{g}', 'titolo': 'Marco',
+                                 'data': f'2026-12-0{g}', 'stato_google': 'confirmed'}
+                                for g in range(1, 5)], datetime.date(2026, 12, 22))
+        _check(r, cat, 'finito il pacchetto diviso, le sedute dopo vanno a chi continua',
+               [(q['id'], q['chiavi'], len(S.contate(q))) for q in diviso['pacchetti']],
+               [('MAR-01', ['marco', 'luca'], 2), ('MAR-02', ['marco'], 2)])
+        S.configura([GIULIA, MARCO, LUCA])
 
         # i pacchetti si ritrovano dalla chiave; quelli scritti prima, dal nome
         reg = {'pacchetti': [
