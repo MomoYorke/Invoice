@@ -204,3 +204,59 @@ def _test_controlla_copia(r):
     finally:
         D.DB_PATH = vero_db
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _test_numero_spedito(r):
+    """Il numero di una fattura spedita o pagata non torna libero col Cestino.
+
+    Buttare nel Cestino l'ultima fattura liberava il suo numero anche quando il
+    cliente l'aveva gia' ricevuta, o pagata: la fattura dopo, per un altro
+    cliente, prendeva lo stesso numero e lo stesso riferimento della
+    QR-fattura, e il versamento del primo cliente finiva sulla fattura del
+    secondo. Una fattura mai uscita, invece, si rifa' con lo stesso numero.
+    Nomi e numeri inventati.
+    """
+    from .selftest import _check, _db_servizi
+    from . import db as D
+
+    cat = 'Numero fattura'
+    cestino = '2026-12-21 10:00:00'
+
+    def caso(*fatture):
+        con = _db_servizi()
+        for numero, campi in fatture:
+            dati = dict({'number': numero, 'client_name': 'Mara Prova', 'date': '2026-12-20',
+                         'year': 2026, 'status': 'emessa'}, **campi)
+            con.execute('INSERT INTO invoices(%s) VALUES(%s)' % (
+                ', '.join(dati), ', '.join('?' * len(dati))), tuple(dati.values()))
+        return con
+
+    attiva = (149, {})
+    con = caso(attiva, (150, {'deleted_at': cestino}))
+    _check(r, cat, 'una fattura mai spedita nel Cestino: il suo numero si riusa',
+           (D.next_number(con), D.numero_riusabile(con, 150)), (150, True))
+
+    con = caso(attiva, (150, {'deleted_at': cestino, 'sent_at': '2026-12-20 18:00:00'}))
+    _check(r, cat, 'una fattura spedita nel Cestino: il suo numero non torna libero',
+           (D.next_number(con), D.numero_riusabile(con, 150)), (151, False))
+
+    con = caso(attiva, (150, {'deleted_at': cestino, 'status': 'pagata'}))
+    _check(r, cat, 'una fattura segnata pagata nel Cestino: il suo numero non torna libero',
+           (D.next_number(con), D.numero_riusabile(con, 150)), (151, False))
+
+    con = caso(attiva, (150, {'deleted_at': cestino, 'paid_at': '2026-12-21'}))
+    _check(r, cat, 'una fattura pagata in banca nel Cestino: il suo numero non torna libero',
+           (D.next_number(con), D.numero_riusabile(con, 150)), (151, False))
+
+    con = caso(attiva, (150, {'deleted_at': cestino, 'sent_at': ''}))
+    _check(r, cat, 'una data di invio vuota non conta come spedita',
+           D.next_number(con), 150)
+
+    con = caso(attiva, (150, {'deleted_at': cestino, 'sent_at': '2026-12-20 18:00:00'}),
+               (151, {'deleted_at': cestino}))
+    _check(r, cat, 'dopo una spedita resta libera la fattura mai uscita che la segue',
+           (D.next_number(con), D.numero_riusabile(con, 151)), (151, True))
+
+    con = caso(attiva)
+    _check(r, cat, 'un numero di una fattura attiva non è riusabile, uno nuovo sì',
+           (D.numero_riusabile(con, 149), D.numero_riusabile(con, 150)), (False, True))
