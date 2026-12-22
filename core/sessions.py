@@ -188,6 +188,11 @@ def attribuisci(chiave, clienti_del_giorno):
     quel giorno viene da solo la sessione e' piena, e scala dal pacchetto
     dell'altro. Ritorna (chiave_addebito, nota)."""
     compagno = (cliente(chiave) or {}).get('compagno')
+    # Un compagno archiviato non si allena piu': chi continua da solo fa sedute
+    # sue. Senza questo controllo finivano in un pacchetto aperto a nome
+    # dell'ex cliente, senza fattura, che la pagina Crediti non mostra.
+    if compagno and compagno in ex_clienti():
+        return chiave, None
     if compagno and compagno not in set(clienti_del_giorno):
         return compagno, (f'{nome_cliente(chiave)} da solo: sessione piena, '
                           f'consuma un credito di {nome_cliente(compagno)}')
