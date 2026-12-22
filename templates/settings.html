@@ -291,6 +291,11 @@
       {{ _('Collega da solo i versamenti senza dubbi') }}</label>
     <p class="muted" style="font-size:12px">{{ _('Nel dubbio non decide: se i candidati sono due, o se il nome non compare, la riga resta a te. Ogni riga decisa dall’app resta marcata «dall’app» nella pagina Banca e si annulla con un click.') }}</p>
     <button class="btn mt">{{ _('Salva') }}</button>
+    {# Accanto a «Salva» ma manda altrove: formaction porta il click ad
+       «apri cartella», che non salva niente. Invio nel modulo resta «Salva»,
+       che viene prima. #}
+    <button class="btn secondary mt" formaction="{{ url_for('apri_cartella') }}"
+            name="path" value="{{ percorso_estratti }}">{{ _('Apri la cartella') }}</button>
   </form>
 </div>
 

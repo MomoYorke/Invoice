@@ -2684,6 +2684,7 @@ def impostazioni():
     qr_mio, qr_motivo = qrbill.da_impostazioni(settings)
     return render_template('settings.html', settings=settings,
                            cartella_estratti=os.path.basename(db.DIR_ESTRATTI),
+                           percorso_estratti=db.DIR_ESTRATTI,
                            copie=backup.elenco_esterni(dest)[:10],
                            ultimo=backup.ultimo_esterno(dest),
                            pausa=_pausa_smtp(settings),
@@ -2920,6 +2921,10 @@ def spegni():
 @app.route('/apri-cartella', methods=['POST'])
 def apri_cartella():
     target = request.form.get('path', INVOICE_DIR)
+    # La cartella degli estratti conto e' quella dove l'utente deve appoggiare
+    # i file: se non c'e' ancora la si crea vuota, invece di non fare niente.
+    if target == db.DIR_ESTRATTI:
+        os.makedirs(target, exist_ok=True)
     if os.path.exists(target):
         desktop.apri(target)
     return redirect(request.referrer or url_for('dashboard'))
