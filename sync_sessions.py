@@ -82,11 +82,31 @@ def estrai_eventi(dati):
     return out
 
 
+def _da_rileggere(reg):
+    """Gli id evento che stanno solo su sedute «non fatte» col titolo cambiato."""
+    cambiati, altrove = set(), set()
+    for gruppo in (list(reg['pacchetti']) + list(reg.get('mensili') or [])
+                   + list(reg.get('pacchetti_tolti') or [])):
+        for s in gruppo.get('sessioni', []):
+            if not s.get('event_id'):
+                continue
+            if s.get('non_fatta') and s.get('titolo_cambiato'):
+                cambiati.add(s['event_id'])
+            else:
+                altrove.add(s['event_id'])
+    altrove.update(e.get('event_id') for e in reg.get('esclusi', []))
+    return cambiati - altrove
+
+
 def sincronizza(reg, eventi, oggi=None, prova=False):
     """Applica le regole della sezione 5 e aggiorna il registro. Ritorna un rapporto."""
     oggi = oggi or datetime.date.today()
     da, a = finestra(reg, oggi)
     visti = S.id_evento_gia_presente(reg)
+    # sedute segnate «non fatta» perche' il titolo ora porta a un altro cliente
+    # (core/conferme.py): l'evento si rilegge col titolo di adesso, una volta
+    # sola — appena registrato altrove, non e' piu' fra queste
+    rileggi = _da_rileggere(reg)
 
     rap = {'finestra': (da.isoformat(), a.isoformat()), 'letti': len(eventi),
            'aggiunte': [], 'duplicati': 0, 'fuori_finestra': 0, 'future': 0,
@@ -122,9 +142,10 @@ def sincronizza(reg, eventi, oggi=None, prova=False):
             rap['cancellati_google'] += 1
             continue
         # spec 5.5: deduplicazione sull'ID evento
-        if ev['id'] and ev['id'] in visti:
+        if ev['id'] and ev['id'] in visti and ev['id'] not in rileggi:
             rap['duplicati'] += 1
             continue
+        rileggi.discard(ev['id'])
         # spec 5.2: e' una sessione? di chi?
         chiave, cancellata, motivo = S.classifica(ev['titolo'])
         if chiave is None:
