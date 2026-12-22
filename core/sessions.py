@@ -46,6 +46,9 @@ STATO_CORSO = 'In corso'
 # Il calendario apre da solo il pacchetto dopo quando il cliente continua a
 # venire: senza una fattura dietro, le sedute fatte li' non sono pagate.
 STATO_SENZA_FATTURA = 'Senza fattura'
+# Un pacchetto finito che non verra' rifatto (per esempio una seduta unica):
+# chi lo usa lo ha detto con «Non rinnovare», quindi non si chiede piu' la fattura.
+STATO_CHIUSO = 'Chiuso'
 
 
 # ------------------------------------------------------- chi fa le sedute
@@ -590,7 +593,7 @@ def vista_crediti(reg, oggi=None):
         elif suoi:
             chiusi = [q for q in suoi if q.get('fine')]
             rif = max(chiusi, key=lambda q: q['fine']) if chiusi else None
-            stato = STATO_TERMINATI
+            stato = STATO_CHIUSO if rif and rif.get('non_rinnovare') else STATO_TERMINATI
         usati = len(contate(rif)) if rif else 0
         scaduto = bool(rif and rif.get('scaduto'))
         righe.append({
@@ -610,6 +613,8 @@ def vista_crediti(reg, oggi=None):
             'terminati': stato == STATO_TERMINATI,
             'in_esaurimento': stato == STATO_ESAURIMENTO,
             'senza_fattura': stato == STATO_SENZA_FATTURA,
+            'chiuso': stato == STATO_CHIUSO,
+            'non_rinnovare': rif.get('non_rinnovare') if rif else None,
             'aperto': bool(p),
             'saldato': e_saldato(rif) if rif else False,
             'fatturato': rif.get('fatturato') if rif else None,
@@ -619,7 +624,8 @@ def vista_crediti(reg, oggi=None):
             'mensile': mensile,
             'in_attesa': in_attesa,
         })
-    ordine = {STATO_SENZA_FATTURA: -1, STATO_TERMINATI: 0, STATO_ESAURIMENTO: 1, STATO_CORSO: 2}
+    ordine = {STATO_SENZA_FATTURA: -1, STATO_TERMINATI: 0, STATO_ESAURIMENTO: 1, STATO_CORSO: 2,
+              STATO_CHIUSO: 3}
     righe.sort(key=lambda r: (ordine.get(r['stato'], 9), r['cliente']))
     return righe
 
@@ -646,6 +652,32 @@ def collega_fattura(reg, pacchetto_id, numero_fattura, chiudi=True):
         # qui lo segnaliamo soltanto
         nuovo = chiave
     return p, nuovo
+
+
+def non_rinnovare(reg, pacchetto_id, oggi=None, annulla=False):
+    """Dice all'app che un pacchetto finito non verra' rifatto (per esempio
+    una seduta unica, venduta una volta sola): smette di chiedere la fattura.
+
+    Solo un pacchetto senza sedute rimaste. Se era ancora aperto si chiude
+    all'ultima seduta, come quando arriva quella dopo. Non si cancella niente:
+    il pacchetto, le sedute e la fattura restano. Se il cliente torna, la
+    seduta nuova apre il pacchetto dopo come sempre («Senza fattura» finche'
+    non c'e' la fattura). Con annulla=True l'avviso torna.
+
+    Ritorna il pacchetto."""
+    p = next((q for q in reg['pacchetti'] if q['id'] == pacchetto_id), None)
+    if p is None:
+        raise KeyError(f'Pacchetto {pacchetto_id} inesistente')
+    if annulla:
+        p.pop('non_rinnovare', None)
+        return p
+    if len(contate(p)) < p['crediti']:
+        raise ValueError(f'Il pacchetto {pacchetto_id} ha ancora sedute')
+    if not p.get('fine'):
+        p['fine'] = max((s['data'] for s in p.get('sessioni', [])), default=None) or p['inizio']
+        ricalcola(p)
+    p['non_rinnovare'] = oggi or datetime.date.today().isoformat()
+    return p
 
 
 def togli_pacchetto(reg, pacchetto_id, oggi=None):

@@ -2396,6 +2396,29 @@ def crediti_togli():
     return redirect(url_for('crediti'))
 
 
+@app.route('/crediti/non-rinnovare', methods=['POST'])
+def crediti_non_rinnovare():
+    """«Non rinnovare»: un pacchetto finito che non verra' rifatto smette di
+    chiedere la fattura. Con `annulla` l'avviso torna. Non si cancella niente
+    (sessions.non_rinnovare)."""
+    pid = request.form.get('pacchetto', '')
+    annulla = bool(request.form.get('annulla'))
+    try:
+        with sess.modifica() as reg:
+            sess.non_rinnovare(reg, pid, annulla=annulla)
+    except KeyError:
+        avvisa('Pacchetto inesistente.', 'error')
+        return redirect(url_for('crediti'))
+    except ValueError:
+        avvisa('Il pacchetto {pid} ha ancora sedute: si può chiudere solo quando è finito.', 'error', pid=pid)
+        return redirect(url_for('crediti'))
+    if annulla:
+        avvisa('Pacchetto {pid}: avviso riattivato. Se è finito, l’app ti chiederà di nuovo la fattura.', 'ok', pid=pid)
+    else:
+        avvisa('Pacchetto {pid} chiuso: l’app non ti chiederà più di rifarlo. Se il cliente torna, la seduta nuova ti chiederà la fattura come sempre.', 'ok', pid=pid)
+    return redirect(url_for('crediti'))
+
+
 @app.route('/crediti/chiudi-attesa', methods=['POST'])
 def crediti_chiudi_attesa():
     """Toglie dalla coda una fattura in attesa che non e' un pacchetto (per

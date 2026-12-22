@@ -1626,6 +1626,24 @@ TESTI = {
             'No such waiting invoice.',
         'Fattura #{n} chiusa: non aprirà un pacchetto. Quando finisce il pacchetto in corso, l’app ti chiederà la fattura del prossimo.':
             'Invoice #{n} closed: it will not open a package. When the current package ends, the app will ask you for the next invoice.',
+        'Chiuso':
+            'Closed',
+        'non si rinnova (dal {data})':
+            'not renewed (since {data})',
+        'Non rinnovare':
+            "Don't renew",
+        'Riattiva avviso':
+            'Turn reminder back on',
+        'Per un pacchetto finito che non rifarai: smette di chiederti la fattura.':
+            "For a finished package you won't sell again: stops asking you for the invoice.",
+        'Il pacchetto {pid} non verrà rifatto (per esempio era una seduta unica)? L’app smette di chiederti la fattura qui e in Dashboard. Non si cancella niente, e se il cliente torna la seduta nuova ti chiederà la fattura come sempre.':
+            "Package {pid} won't be sold again (for example it was a one-off session)? The app stops asking you for the invoice here and on the Dashboard. Nothing is deleted, and if the client comes back the new session will ask you for the invoice as usual.",
+        'Il pacchetto {pid} ha ancora sedute: si può chiudere solo quando è finito.':
+            'Package {pid} still has sessions left: it can only be closed once it is used up.',
+        'Pacchetto {pid}: avviso riattivato. Se è finito, l’app ti chiederà di nuovo la fattura.':
+            'Package {pid}: reminder turned back on. If it is used up, the app will ask you for the invoice again.',
+        'Pacchetto {pid} chiuso: l’app non ti chiederà più di rifarlo. Se il cliente torna, la seduta nuova ti chiederà la fattura come sempre.':
+            "Package {pid} closed: the app won't ask you to sell it again. If the client comes back, the new session will ask you for the invoice as usual.",
         'Togli pacchetto':
             'Remove package',
         'Pacchetto {pid} tolto: non conta più crediti. Sedute già fatte, che restano registrate: {n}.':
@@ -3498,6 +3516,24 @@ TESTI = {
             'Diese wartende Rechnung gibt es nicht.',
         'Fattura #{n} chiusa: non aprirà un pacchetto. Quando finisce il pacchetto in corso, l’app ti chiederà la fattura del prossimo.':
             'Rechnung #{n} geschlossen: Sie öffnet kein Paket. Wenn das laufende Paket endet, fragt dich die App nach der nächsten Rechnung.',
+        'Chiuso':
+            'Geschlossen',
+        'non si rinnova (dal {data})':
+            'wird nicht erneuert (seit {data})',
+        'Non rinnovare':
+            'Nicht erneuern',
+        'Riattiva avviso':
+            'Hinweis wieder einschalten',
+        'Per un pacchetto finito che non rifarai: smette di chiederti la fattura.':
+            'Für ein aufgebrauchtes Paket, das du nicht mehr verkaufst: fragt nicht mehr nach der Rechnung.',
+        'Il pacchetto {pid} non verrà rifatto (per esempio era una seduta unica)? L’app smette di chiederti la fattura qui e in Dashboard. Non si cancella niente, e se il cliente torna la seduta nuova ti chiederà la fattura come sempre.':
+            'Das Paket {pid} wird nicht erneuert (zum Beispiel war es eine einmalige Einheit)? Die App fragt hier und im Dashboard nicht mehr nach der Rechnung. Es wird nichts gelöscht, und kommt der Kunde wieder, fragt die neue Einheit wie immer nach der Rechnung.',
+        'Il pacchetto {pid} ha ancora sedute: si può chiudere solo quando è finito.':
+            'Das Paket {pid} hat noch Einheiten: es kann erst geschlossen werden, wenn es aufgebraucht ist.',
+        'Pacchetto {pid}: avviso riattivato. Se è finito, l’app ti chiederà di nuovo la fattura.':
+            'Paket {pid}: Hinweis wieder eingeschaltet. Ist es aufgebraucht, fragt die App wieder nach der Rechnung.',
+        'Pacchetto {pid} chiuso: l’app non ti chiederà più di rifarlo. Se il cliente torna, la seduta nuova ti chiederà la fattura come sempre.':
+            'Paket {pid} geschlossen: die App fragt nicht mehr, es neu zu verkaufen. Kommt der Kunde wieder, fragt die neue Einheit wie immer nach der Rechnung.',
         'Togli pacchetto':
             'Paket entfernen',
         'Pacchetto {pid} tolto: non conta più crediti. Sedute già fatte, che restano registrate: {n}.':
