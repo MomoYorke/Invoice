@@ -644,6 +644,12 @@ def _crea_fattura(con):
         avvisa('Il numero #{n} esiste già. Il prossimo libero è #{libero}.', 'error',
                n=number, libero=db.next_number(con))
         return redirect(url_for('nuova'))
+    # nel Cestino, ma il cliente l'ha gia' ricevuta o pagata: il numero resta suo
+    if not db.numero_riusabile(con, number):
+        avvisa('Il numero #{n} è di una fattura nel Cestino già spedita o pagata: '
+               'non si può riusare. Il prossimo libero è #{libero}.', 'error',
+               n=number, libero=db.next_number(con))
+        return redirect(url_for('nuova'))
     # se quel numero appartiene solo a una fattura nel Cestino, si puo' riusare:
     # serve per rifare una fattura sbagliata senza lasciare buchi
     nel_cestino = con.execute('SELECT number FROM invoices WHERE number=? AND deleted_at IS NOT NULL',

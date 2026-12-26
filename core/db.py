@@ -898,18 +898,40 @@ def nome_calendario_doppio(con, client_id, nome_calendario, name):
     return None
 
 
+# Una fattura nel Cestino che il cliente ha gia' ricevuto o pagato: il suo
+# numero resta suo. Riusarlo darebbe al cliente due documenti diversi con lo
+# stesso numero e lo stesso riferimento della QR-fattura, e il suo versamento
+# finirebbe sulla fattura nuova di un altro.
+_GIA_USCITA = ("(COALESCE(sent_at, '') <> '' OR COALESCE(paid_at, '') <> '' "
+               "OR status = 'pagata')")
+
+
+def numero_riusabile(con, n):
+    """Vero se il numero n si puo' dare a una fattura nuova.
+
+    No se lo ha una fattura attiva, o una fattura nel Cestino gia' spedita o
+    pagata. Si' se lo ha solo una fattura nel Cestino mai uscita: serve a
+    rifare una fattura sbagliata senza lasciare buchi."""
+    return not con.execute(
+        'SELECT 1 FROM invoices WHERE number=? AND (deleted_at IS NULL OR %s)' % _GIA_USCITA,
+        (n,)).fetchone()
+
+
 def next_number(con):
     """Prossimo numero libero.
 
-    Si basa sulle fatture ATTIVE: se l'ultima e' finita nel Cestino, il suo numero
-    torna disponibile (serve per rifare una fattura sbagliata senza lasciare buchi).
+    Si basa sulle fatture ATTIVE e su quelle nel Cestino gia' spedite o pagate.
+    Se l'ultima e' finita nel Cestino senza mai uscire, il suo numero torna
+    disponibile (serve per rifare una fattura sbagliata senza lasciare buchi).
     Il riuso non e' mai silenzioso: la conferma di creazione lo dice esplicitamente.
+    Una fattura spedita e poi buttata lascia invece un buco: meglio un buco
+    spiegato dal Cestino che due fatture con lo stesso numero.
     """
-    r = con.execute('SELECT MAX(number) AS m FROM invoices WHERE deleted_at IS NULL').fetchone()
+    r = con.execute('SELECT MAX(number) AS m FROM invoices '
+                    'WHERE deleted_at IS NULL OR %s' % _GIA_USCITA).fetchone()
     n = (r['m'] or 0) + 1
-    # non scavalcare mai una fattura attiva
-    while con.execute('SELECT 1 FROM invoices WHERE number=? AND deleted_at IS NULL',
-                      (n,)).fetchone():
+    # non scavalcare mai un numero gia' preso
+    while not numero_riusabile(con, n):
         n += 1
     return n
 

@@ -120,7 +120,7 @@ def run_all():
         _test_pagine_vuote, _test_qr_di_serie, _test_copie_dal_registro,
         _test_registro_avvio, _test_batteria_regge, _test_revisione,
         _test_revisione_crediti, _test_revisione_documento, _test_vendibile,
-        _test_sconti, _test_numeri, _test_controlla_copia, _test_report,
+        _test_sconti, _test_numeri, _test_numero_spedito, _test_controlla_copia, _test_report,
         _test_reimporta, _test_kpi, _test_in_attesa, _test_non_rinnovare,
     ))
 
@@ -181,6 +181,11 @@ def _test_sconti(r):
 def _test_numeri(r):
     from . import selftest_numeri
     selftest_numeri._test_numeri(r)
+
+
+def _test_numero_spedito(r):
+    from . import selftest_numeri
+    selftest_numeri._test_numero_spedito(r)
 
 
 def _test_controlla_copia(r):

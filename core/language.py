@@ -991,6 +991,8 @@ TESTI = {
             'This invoice had already been created: here it is. I did not make a second one.',
         'Il numero #{n} esiste già. Il prossimo libero è #{libero}.':
             'Number #{n} already exists. The next free one is #{libero}.',
+        'Il numero #{n} è di una fattura nel Cestino già spedita o pagata: non si può riusare. Il prossimo libero è #{libero}.':
+            'Number #{n} belongs to an invoice in the Trash that was already sent or paid: it cannot be reused. The next free one is #{libero}.',
         'Esiste già un file «{file}» — per sicurezza non sovrascrivo.':
             'A file «{file}» already exists — to be safe I am not overwriting it.',
         '⚠️ Fattura NON creata: la verifica automatica ha trovato un problema. {guai} Nessun file è stato salvato: controlla i dati e riprova.':
@@ -2877,6 +2879,8 @@ TESTI = {
             'Diese Rechnung war schon erstellt: hier ist sie. Ich habe keine zweite gemacht.',
         'Il numero #{n} esiste già. Il prossimo libero è #{libero}.':
             'Die Nummer #{n} gibt es schon. Die nächste freie ist #{libero}.',
+        'Il numero #{n} è di una fattura nel Cestino già spedita o pagata: non si può riusare. Il prossimo libero è #{libero}.':
+            'Die Nummer #{n} gehört zu einer Rechnung im Papierkorb, die schon verschickt oder bezahlt wurde: Sie kann nicht wiederverwendet werden. Die nächste freie ist #{libero}.',
         'Esiste già un file «{file}» — per sicurezza non sovrascrivo.':
             'Eine Datei «{file}» gibt es schon — sicherheitshalber überschreibe ich sie nicht.',
         '⚠️ Fattura NON creata: la verifica automatica ha trovato un problema. {guai} Nessun file è stato salvato: controlla i dati e riprova.':
